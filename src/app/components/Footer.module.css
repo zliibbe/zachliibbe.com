@@ -124,7 +124,7 @@
 
 /* Base icon styles */
 .stravaIcon,
-.goodreadsIcon,
+.readingIcon,
 .socialIcon,
 .feedIcon {
   min-width: 30px;
@@ -154,7 +154,7 @@
 /* Dark mode styles */
 
 html[data-theme="dark"] .stravaIcon,
-html[data-theme="dark"] .goodreadsIcon,
+html[data-theme="dark"] .readingIcon,
 html[data-theme="dark"] .socialIcon,
 html[data-theme="dark"] .feedIcon {
   fill: var(--white);
@@ -180,8 +180,8 @@ html[data-theme="dark"] .stravaLink {
   fill: var(--stravaColor);
 }
 
-.liveFeedItem:hover .goodreadsIcon {
-  fill: var(--goodreadsColor);
+.liveFeedItem:hover .readingIcon {
+  fill: var(--readingColor);
 }
 
 .socialLink:hover .linkedInIcon {
@@ -358,8 +358,8 @@ html[data-theme="dark"] .stravaIcon:hover {
   fill: var(--stravaColor);
 }
 
-html[data-theme="dark"] .goodreadsIcon:hover {
-  fill: var(--goodreadsColor);
+html[data-theme="dark"] .readingIcon:hover {
+  fill: var(--readingColor);
 }
 
 html[data-theme="dark"] .linkedInIcon:hover {
@@ -372,7 +372,7 @@ html[data-theme="dark"] .emailIcon:hover {
 
 /* Update the dark mode selector to match the document attribute */
 html[data-theme="dark"] .stravaIcon,
-html[data-theme="dark"] .goodreadsIcon,
+html[data-theme="dark"] .readingIcon,
 html[data-theme="dark"] .socialIcon {
   fill: var(--white);
 }

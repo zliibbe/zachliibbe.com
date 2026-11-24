@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { HARDCOVER_PROFILE_URL } from '@/lib/hardcover/profile';
 import headshot from '../../../public/headshot.png';
 import Footer from '../components/Footer';
 import styles from './page.module.css';
@@ -117,11 +118,11 @@ export default function About() {
                     Curled up with a good book. Check out my{' '}
                     <a
                       className={styles.link}
-                      href="https://www.goodreads.com/review/list/24890536-zach?shelf=zach-read"
+                      href={HARDCOVER_PROFILE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Goodreads
+                      Hardcover
                     </a>{' '}
                     to see what I&apos;m reading or what I&apos;ve read
                     recently.

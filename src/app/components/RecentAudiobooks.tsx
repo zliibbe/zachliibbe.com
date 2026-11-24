@@ -1,21 +1,9 @@
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
-import { FaStar, FaStarHalf } from 'react-icons/fa6';
 import { PiHeadphones } from 'react-icons/pi';
-import { cleanGoodreadsUrl, formatDate } from '@/app/utils/index';
+import { formatDate } from '@/app/utils/index';
+import { useFinishedBooks } from '../hooks/useFinishedBooks';
 import styles from '../live-feed/LiveFeed.module.css';
-
-interface Audiobook {
-  title: string;
-  author: string;
-  coverImg?: string | null;
-  coverUrl?: string;
-  rating: number;
-  link?: string;
-  bookLink?: string;
-  dateRead: string;
-  _error?: string;
-}
+import StarRating from './StarRating';
 
 interface RecentAudiobooksProps {
   onLoadingChange?: (isLoading: boolean) => void;
@@ -24,85 +12,10 @@ interface RecentAudiobooksProps {
 export default function RecentAudiobooks({
   onLoadingChange,
 }: RecentAudiobooksProps) {
-  const [audiobooks, setAudiobooks] = useState<Audiobook[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function fetchAudiobooks() {
-      setLoading(true);
-      if (onLoadingChange) onLoadingChange(true);
-
-      try {
-        const response = await fetch('/api/goodreads/audiobooks', {
-          cache: 'no-store', // Don't use cache to ensure we get fresh data or fallbacks
-        });
-
-        const data = await response.json();
-
-        if (Array.isArray(data) && data.length > 0) {
-          // Process the audiobook data
-          const processedBooks = data.map((book: Audiobook) => ({
-            ...book,
-            coverImg: book.coverImg
-              ? `/api/utils/image-proxy?url=${encodeURIComponent(book.coverImg)}`
-              : null,
-            bookLink: book.link
-              ? cleanGoodreadsUrl(book.link, book.title)
-              : book.title
-                ? `https://www.goodreads.com/book/title?id=${encodeURIComponent(book.title)}`
-                : '#',
-          }));
-
-          setAudiobooks(processedBooks);
-          setError(null);
-        } else {
-          console.warn('No audiobooks returned from API');
-          setError('No audiobooks data received');
-          setAudiobooks([]);
-        }
-      } catch (err) {
-        console.error('Error fetching audiobooks:', err);
-        setError(
-          err instanceof Error ? err.message : 'Failed to fetch audiobooks'
-        );
-      } finally {
-        setLoading(false);
-        if (onLoadingChange) onLoadingChange(false);
-      }
-    }
-
-    fetchAudiobooks();
-  }, [onLoadingChange]);
-
-  const renderStars = (rating: number) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 >= 0.5;
-    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-
-    // Add filled stars
-    for (let i = 0; i < fullStars; i++) {
-      stars.push(<FaStar key={`star-${i}`} className={styles.starIcon} />);
-    }
-
-    // Add half star if needed
-    if (hasHalfStar) {
-      stars.push(<FaStarHalf key="half-star" className={styles.starIcon} />);
-    }
-
-    // Add empty stars
-    for (let i = 0; i < emptyStars; i++) {
-      stars.push(
-        <FaStar
-          key={`empty-star-${i}`}
-          className={`${styles.starIcon} ${styles.starEmpty}`}
-        />
-      );
-    }
-
-    return stars;
-  };
+  const { books, loading, error } = useFinishedBooks(
+    '/api/hardcover/audiobooks',
+    onLoadingChange
+  );
 
   if (loading) {
     return <p className={styles.loadingText}>Loading recent audiobooks...</p>;
@@ -110,64 +23,20 @@ export default function RecentAudiobooks({
 
   if (error) {
     return (
-      <>
-        <p className={styles.error}>Error: {error}</p>
-        <div className={styles.bookGrid}>
-          {audiobooks.map(book => (
-            <div key={book.title + book.author} className={styles.bookCard}>
-              <a
-                href={book.bookLink || '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.bookLinkWrapper}
-              >
-                <div className={styles.bookCoverContainer}>
-                  {book.coverImg ? (
-                    <div className={styles.coverWrapper}>
-                      <Image
-                        src={book.coverImg}
-                        alt={`Cover of ${book.title}`}
-                        className={styles.bookCover}
-                        width={100}
-                        height={150}
-                      />
-                      <div className={styles.audiobookIcon}>
-                        <PiHeadphones />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={styles.noCover}>
-                      <PiHeadphones size={24} />
-                      <span>No Cover</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className={styles.bookContent}>
-                  <h3 className={styles.bookTitle}>{book.title}</h3>
-                  <p className={styles.bookAuthor}>{book.author}</p>
-                </div>
-              </a>
-
-              <div className={styles.bookMeta}>
-                <div className={styles.rating}>{renderStars(book.rating)}</div>
-                <span className={styles.dateRead}>
-                  Finished: {formatDate(book.dateRead)}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </>
+      <p className={styles.emptyText}>Could not load recent audiobooks.</p>
     );
+  }
+
+  if (books.length === 0) {
+    return <p className={styles.emptyText}>No finished audiobooks yet.</p>;
   }
 
   return (
     <div className={styles.bookGrid}>
-      {audiobooks.map(book => (
-        <div key={book.title + book.author} className={styles.bookCard}>
+      {books.map(book => (
+        <div key={`${book.title}||${book.author}`} className={styles.bookCard}>
           <a
-            href={book.bookLink || '#'}
+            href={book.link || '#'}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.bookLinkWrapper}
@@ -201,10 +70,12 @@ export default function RecentAudiobooks({
           </a>
 
           <div className={styles.bookMeta}>
-            <div className={styles.rating}>{renderStars(book.rating)}</div>
-            <span className={styles.dateRead}>
-              Finished: {formatDate(book.dateRead)}
-            </span>
+            {book.rating > 0 && <StarRating rating={book.rating} />}
+            {book.dateRead && (
+              <span className={styles.dateRead}>
+                Finished: {formatDate(book.dateRead)}
+              </span>
+            )}
           </div>
         </div>
       ))}

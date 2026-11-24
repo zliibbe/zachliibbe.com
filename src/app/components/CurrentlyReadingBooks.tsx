@@ -2,18 +2,9 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import type { CurrentlyReadingBook } from '@/lib/hardcover/types';
+import { proxiedCover } from '../hooks/useFinishedBooks';
 import styles from '../live-feed/LiveFeed.module.css';
-
-interface CurrentlyReadingBook {
-  title: string;
-  author: string;
-  coverImg?: string | null;
-  link?: string | null;
-  currentPage?: number | null;
-  totalPages?: number | null;
-  lastUpdated?: string | null;
-  isPercentage?: boolean;
-}
 
 export default function CurrentlyReadingBooks() {
   const [books, setBooks] = useState<CurrentlyReadingBook[]>([]);
@@ -23,7 +14,7 @@ export default function CurrentlyReadingBooks() {
   useEffect(() => {
     async function fetchBooks() {
       try {
-        const response = await fetch('/api/goodreads/currently-reading', {
+        const response = await fetch('/api/hardcover/currently-reading', {
           headers: { 'Cache-Control': 'no-cache' },
         });
 
@@ -38,9 +29,7 @@ export default function CurrentlyReadingBooks() {
             .slice(0, 3)
             .map((book: CurrentlyReadingBook) => ({
               ...book,
-              coverImg: book.coverImg
-                ? `/api/utils/image-proxy?url=${encodeURIComponent(book.coverImg)}`
-                : null,
+              coverImg: proxiedCover(book.coverImg),
             }));
           setBooks(processedBooks);
         } else {

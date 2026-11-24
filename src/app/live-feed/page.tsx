@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { HARDCOVER_SHELF_URLS } from '@/lib/hardcover/profile';
 import type { StravaActivity } from '@/lib/strava/types';
 import ActivityGrid from '../components/ActivityGrid';
 import CurrentlyReadingBooks from '../components/CurrentlyReadingBooks';
@@ -89,10 +90,10 @@ export default function LiveFeedPage() {
                     <p>
                       What I&apos;m currently working through (via my{' '}
                       <a
-                        href="https://www.goodreads.com/review/list/24890536-zach-liibbe?ref=nav_mybooks&shelf=currently-reading"
+                        href={HARDCOVER_SHELF_URLS.currentlyReading}
                         className={styles.apiLink}
                       >
-                        Goodreads &apos;Currently Reading&apos; Shelf
+                        Hardcover &apos;Currently Reading&apos; Shelf
                       </a>
                       )
                     </p>
@@ -106,10 +107,10 @@ export default function LiveFeedPage() {
                     <p>
                       Books recently completed (via my{' '}
                       <a
-                        href="https://www.goodreads.com/review/list/24890536-zach-liibbe?ref=nav_mybooks&shelf=zach-read"
+                        href={HARDCOVER_SHELF_URLS.read}
                         className={styles.apiLink}
                       >
-                        Goodreads &apos;Read&apos; Shelf
+                        Hardcover &apos;Read&apos; Shelf
                       </a>
                       )
                     </p>
@@ -123,10 +124,10 @@ export default function LiveFeedPage() {
                     <p>
                       Latest audiobooks I&apos;ve listened to (via my{' '}
                       <a
-                        href="https://www.goodreads.com/review/list/24890536-zach-liibbe?ref=nav_mybooks&shelf=audiobooks"
+                        href={HARDCOVER_SHELF_URLS.read}
                         className={styles.apiLink}
                       >
-                        Goodreads &apos;Audiobooks&apos; Shelf
+                        Hardcover &apos;Read&apos; Shelf
                       </a>
                       )
                     </p>
