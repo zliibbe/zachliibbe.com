@@ -9,11 +9,16 @@ import type {
 const BOOK_URL_BASE = 'https://hardcover.app/books/';
 const UNKNOWN_AUTHOR = 'Unknown author';
 
+// Hardcover labels main authors either "Author" or leaves the role empty
+const PRIMARY_ROLES: (string | null)[] = [null, 'Author'];
+
 function primaryAuthor(book: HardcoverBook): string {
   const author =
-    book.contributions.find(c => c.contribution === null && c.author) ??
-    book.contributions.find(c => c.author);
-  return author?.author?.name ?? UNKNOWN_AUTHOR;
+    book.contributions.find(
+      c => PRIMARY_ROLES.includes(c.contribution) && c.author
+    ) ?? book.contributions.find(c => c.author);
+  const name = author?.author?.name?.replace(/\s+/g, ' ').trim();
+  return name || UNKNOWN_AUTHOR;
 }
 
 function coverUrl(userBook: HardcoverUserBook): string | null {

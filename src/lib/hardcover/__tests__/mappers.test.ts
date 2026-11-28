@@ -83,6 +83,38 @@ describe('hardcover mappers', () => {
       });
     });
 
+    it('prefers a contributor labelled "Author" over a foreword writer', () => {
+      const base = userBook();
+      const result = toFinishedBook({
+        ...base,
+        book: {
+          ...base.book,
+          contributions: [
+            {
+              contribution: 'Foreword',
+              author: { name: 'Mr. Money Mustache' },
+            },
+            { contribution: 'Author', author: { name: 'J.L. Collins' } },
+          ],
+        },
+      });
+      expect(result.author).toBe('J.L. Collins');
+    });
+
+    it('collapses repeated spaces in author names', () => {
+      const base = userBook();
+      const result = toFinishedBook({
+        ...base,
+        book: {
+          ...base.book,
+          contributions: [
+            { contribution: 'Author', author: { name: 'David   Epstein' } },
+          ],
+        },
+      });
+      expect(result.author).toBe('David Epstein');
+    });
+
     it('uses "Unknown author" when there are no contributors', () => {
       const base = userBook();
       const result = toFinishedBook({
