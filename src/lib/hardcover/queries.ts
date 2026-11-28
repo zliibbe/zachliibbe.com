@@ -52,12 +52,22 @@ query ${name} {
 }`;
 }
 
+// Most listens were imported from Goodreads with print editions, so the
+// "Audiobooks" list (from the Goodreads shelf) also marks a book as a listen.
+const AUDIOBOOKS_LIST_SLUG = 'audiobooks';
+const HARDCOVER_USERNAME = 'zachliibbe';
+
+const IS_LISTEN = `{_or: [
+  {edition: {reading_format_id: {_eq: ${AUDIO_FORMAT_ID}}}},
+  {book: {list_books: {list: {slug: {_eq: "${AUDIOBOOKS_LIST_SLUG}"}, user: {username: {_eq: "${HARDCOVER_USERNAME}"}}}}}}
+]}`;
+
 export const RECENT_BOOKS_QUERY = finishedBooksQuery(
   'RecentBooks',
-  `_not: {edition: {reading_format_id: {_eq: ${AUDIO_FORMAT_ID}}}}`
+  `_not: ${IS_LISTEN}`
 );
 
 export const RECENT_AUDIOBOOKS_QUERY = finishedBooksQuery(
   'RecentAudiobooks',
-  `edition: {reading_format_id: {_eq: ${AUDIO_FORMAT_ID}}}`
+  `_and: [${IS_LISTEN}]`
 );
