@@ -39,8 +39,8 @@ Zach balances innovation with stability, choosing proven technologies for produc
 **Personal Website (zachliibbe.com)**  
 Full-stack Next.js application with blog, portfolio, and various API integrations including real-time data visualization
 
-**Goodreads Integration**  
-AWS Lambda function that syncs reading data and displays current books and reading progress on personal website
+**Hardcover Integration**  
+Reads books and reading progress from the Hardcover GraphQL API and displays them on the personal website (replaced an earlier Goodreads RSS + AWS Lambda integration after Goodreads retired its RSS feeds in 2026)
 
 **Strava Integration**  
 Real-time fitness activity tracking and visualization using Strava's public API with automatic data synchronization
