@@ -2,6 +2,10 @@
 // Each top-level field counts toward Hardcover's rate limit, so keep one per query.
 
 const AUDIO_FORMAT_ID = 2;
+// Hardcover privacy_settings: 1 Public, 2 Followers only, 3 Private.
+// The site is public, so only books marked Public are shown.
+const PUBLIC_PRIVACY_SETTING_ID = 1;
+const PUBLIC_ONLY = `privacy_setting_id: {_eq: ${PUBLIC_PRIVACY_SETTING_ID}}`;
 export const RECENT_BOOKS_LIMIT = 5;
 
 const BOOK_FIELDS = `
@@ -18,7 +22,7 @@ const BOOK_FIELDS = `
 export const CURRENTLY_READING_QUERY = `
 query CurrentlyReading {
   me {
-    user_books(where: {status_id: {_eq: 2}}, order_by: {updated_at: desc}) {
+    user_books(where: {status_id: {_eq: 2}, ${PUBLIC_ONLY}}, order_by: {updated_at: desc}) {
       rating
       updated_at
       last_read_date
@@ -39,7 +43,7 @@ function finishedBooksQuery(name: string, formatFilter: string): string {
 query ${name} {
   me {
     user_books(
-      where: {status_id: {_eq: 3}, ${formatFilter}}
+      where: {status_id: {_eq: 3}, ${PUBLIC_ONLY}, ${formatFilter}}
       order_by: {last_read_date: desc_nulls_last}
       limit: ${RECENT_BOOKS_LIMIT}
     ) {

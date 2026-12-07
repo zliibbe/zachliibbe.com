@@ -1,4 +1,20 @@
-import { RECENT_AUDIOBOOKS_QUERY, RECENT_BOOKS_QUERY } from '../queries';
+import {
+  CURRENTLY_READING_QUERY,
+  RECENT_AUDIOBOOKS_QUERY,
+  RECENT_BOOKS_QUERY,
+} from '../queries';
+
+const PUBLIC_ONLY_FILTER = 'privacy_setting_id: {_eq: 1}';
+
+describe('book privacy', () => {
+  it.each([
+    ['currently reading', CURRENTLY_READING_QUERY],
+    ['recent books', RECENT_BOOKS_QUERY],
+    ['recent audiobooks', RECENT_AUDIOBOOKS_QUERY],
+  ])('only returns public books for %s', (_name, query) => {
+    expect(query).toContain(PUBLIC_ONLY_FILTER);
+  });
+});
 
 const AUDIOBOOKS_LIST_FILTER =
   'list_books: {list: {slug: {_eq: "audiobooks"}, user: {username: {_eq: "zachliibbe"}}}}';
