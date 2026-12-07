@@ -88,7 +88,7 @@ export default function CurrentlyReadingBooks() {
 
   return (
     <div className={styles.bookGrid}>
-      {books.map(book => {
+      {books.map((book, index) => {
         const progress = getProgress(book);
         const progressLabel = getProgressLabel(book);
 
@@ -110,6 +110,8 @@ export default function CurrentlyReadingBooks() {
                   className={styles.bookCover}
                   width={100}
                   height={150}
+                  // The first cover is the page's largest image, so don't lazy-load it
+                  loading={index === 0 ? 'eager' : 'lazy'}
                 />
               </div>
               <div className={styles.bookContent}>
