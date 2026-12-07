@@ -2,38 +2,48 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+// Only book covers from Hardcover are proxied. Anything else would let
+// anyone serve arbitrary files from this domain or reach internal addresses.
+const ALLOWED_IMAGE_HOSTS = new Set(['assets.hardcover.app']);
+
+function allowedImageUrl(raw: string | null): URL | null {
+  if (!raw || !URL.canParse(raw)) {
+    return null;
+  }
+  const url = new URL(raw);
+  const allowed =
+    url.protocol === 'https:' && ALLOWED_IMAGE_HOSTS.has(url.hostname);
+  return allowed ? url : null;
+}
+
 export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const imageUrl = searchParams.get('url');
-
-    if (!imageUrl) {
-      return new NextResponse('Missing image URL', { status: 400 });
-    }
-
-    const response = await fetch(imageUrl, {
-      headers: {
-        // Add a user agent to avoid being blocked by some image hosts
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-      },
+  const imageUrl = allowedImageUrl(request.nextUrl.searchParams.get('url'));
+  if (!imageUrl) {
+    return new NextResponse('Image URL is missing or not allowed', {
+      status: 400,
     });
+  }
+
+  try {
+    // Refuse redirects so an allowed URL can't bounce to another host
+    const response = await fetch(imageUrl.toString(), { redirect: 'error' });
 
     if (!response.ok) {
-      console.error(
-        `Failed to fetch image: ${response.status} ${response.statusText}`
-      );
-      return new NextResponse(`Failed to fetch image: ${response.status}`, {
+      console.error(`Failed to fetch image: ${response.status}`);
+      return new NextResponse('Failed to fetch image', {
         status: response.status,
       });
     }
 
-    // Get the image data and content type
-    const imageData = await response.arrayBuffer();
-    const contentType = response.headers.get('content-type') || 'image/jpeg';
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.startsWith('image/')) {
+      console.error(`Image proxy got non-image content: ${contentType}`);
+      return new NextResponse('Upstream response is not an image', {
+        status: 502,
+      });
+    }
 
-    // Return the image with the correct content type
-    return new NextResponse(imageData, {
+    return new NextResponse(await response.arrayBuffer(), {
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=86400', // Cache for 24 hours
@@ -41,9 +51,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Image proxy error:', error);
-    return new NextResponse(
-      `Error proxying image: ${error instanceof Error ? error.message : String(error)}`,
-      { status: 500 }
-    );
+    return new NextResponse('Error proxying image', { status: 502 });
   }
 }
