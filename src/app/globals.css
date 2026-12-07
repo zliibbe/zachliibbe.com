@@ -72,7 +72,7 @@
   --offWhite: #faf9f6;
   --stravaColor: #fc4c02;
   --spotifyColor: #1ed760;
-  --goodreadsColor: #75420e;
+  --readingColor: #75420e;
   --linkedInColor: #0e76a8;
 
   --max-width: 1100px;
@@ -311,7 +311,7 @@ html {
 
   /* Social media colors */
   --stravaColor: #fc4c02;
-  --goodreadsColor: #794d23;
+  --readingColor: #794d23;
   --linkedInColor: #0a66c2;
 
   /* Status colors (reserved -- not theme colors) */
@@ -341,7 +341,7 @@ html[data-theme="dark"] {
 
   /* Social media colors with dark mode adjustments */
   --stravaColor: #fc4c02;
-  --goodreadsColor: #e6b386; /* Lighter shade for dark mode */
+  --readingColor: #e6b386; /* Lighter shade for dark mode */
   --linkedInColor: #0a66c2;
 }
 

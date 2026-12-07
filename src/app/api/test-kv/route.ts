@@ -26,9 +26,6 @@ export async function GET() {
       env: {
         kv_url: process.env.KV_KV_REST_API_URL ? 'Set' : 'Not set',
         kv_token: process.env.KV_KV_REST_API_TOKEN ? 'Set' : 'Not set',
-        lambda_url: process.env.GOODREADS_GETREADBOOKS_URL_PROD
-          ? 'Set'
-          : 'Not set',
       },
     });
   } catch (error) {
@@ -41,9 +38,6 @@ export async function GET() {
         env: {
           kv_url: process.env.KV_KV_REST_API_URL ? 'Set' : 'Not set',
           kv_token: process.env.KV_KV_REST_API_TOKEN ? 'Set' : 'Not set',
-          lambda_url: process.env.GOODREADS_GETREADBOOKS_URL_PROD
-            ? 'Set'
-            : 'Not set',
         },
       },
       { status: 500 }

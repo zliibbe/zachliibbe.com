@@ -338,9 +338,9 @@ All admin endpoints require valid NextAuth.js session with `zliibbe@gmail.com` e
 
 ### External Data APIs
 
-#### `GET /api/goodreads/route`
+#### `GET /api/hardcover/{currently-reading,read-books,audiobooks}`
 
-**Purpose**: Fetch current reading data from Goodreads  
+**Purpose**: Fetch reading data from Hardcover  
 **Authentication**: None  
 **Caching**: 5-minute Vercel KV cache
 
@@ -378,7 +378,7 @@ All admin endpoints require valid NextAuth.js session with `zliibbe@gmail.com` e
 
 - **Blog Posts**: Cached in Vercel KV with 7-day TTL
 - **Embeddings**: Cached with content hash validation
-- **External APIs**: 5-minute cache for Goodreads/Strava data
+- **External APIs**: 5-minute cache for Hardcover/Strava data
 - **Manual Clear**: Available through admin interface
 
 ### Performance Monitoring

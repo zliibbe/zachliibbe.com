@@ -51,7 +51,7 @@ A modern [Next.js](https://nextjs.org/) 15 portfolio website with RAG-powered AI
 - **Strava Integration** - Display latest fitness activities with OAuth token management
 - **Multi-Activity Heatmap** - Calendar visualization with diagonal split squares for multi-activity days
 - **Activity Stats Cards** - Hover/touch preview with detailed metrics (distance, pace, elevation)
-- **Goodreads Integration** - Show currently reading books with progress tracking
+- **Hardcover Integration** - Show currently reading books with progress tracking
 - **Book Cover Previews** - Hover/touch to display book covers in footer
 - **Automated Caching** - Intelligent caching with Vercel KV for optimal performance
 - **Real-time Updates** - Live data feeds with configurable refresh intervals
@@ -125,8 +125,8 @@ A modern [Next.js](https://nextjs.org/) 15 portfolio website with RAG-powered AI
    STRAVA_CLIENT_SECRET=your-strava-client-secret
    STRAVA_REFRESH_TOKEN=your-strava-refresh-token
 
-   # Goodreads Integration
-   GOODREADS_USER_ID=your-goodreads-user-id
+   # Hardcover API (reading data; token from hardcover.app/account/api)
+   HARDCOVER_API_TOKEN=your-hardcover-api-token
 
    # Unsplash API (for blog post images)
    UNSPLASH_ACCESS_KEY=your-unsplash-access-key
@@ -236,12 +236,11 @@ Tests run automatically on every pull request and push to `main` via `.github/wo
 
 - [Vercel KV](https://vercel.com/storage/kv) - Edge-compatible Redis storage for caching
 - [Strava API](https://developers.strava.com/) - Fitness activity data with OAuth
-- [Goodreads RSS](https://www.goodreads.com/) - Reading activity via custom RSS parsing
+- [Hardcover API](https://docs.hardcover.app/api/getting-started/) - Reading activity via GraphQL
 - [Unsplash API](https://unsplash.com/developers) - Dynamic featured images for blog posts
 
 ### **Content & Utilities**
 
-- [Fast XML Parser](https://github.com/NaturalIntelligence/fast-xml-parser) - RSS feed processing
 - [Moment.js](https://momentjs.com/) - Date/time manipulation
 - [React Icons](https://react-icons.github.io/react-icons/) - Icon library
 - [React Calendar Heatmap](https://github.com/kevinsqi/react-calendar-heatmap) - Activity visualization
@@ -268,7 +267,6 @@ Tests run automatically on every pull request and push to `main` via `.github/wo
     └── test.yml            # Jest test suite (runs on every PR and push to main)
 scripts/
 └── bug-bot.ts              # Bug Bot review script
-goodreads-lambda/           # Serverless function for Goodreads data scraping
 src/
 ├── app/                    # Next.js 15 App Router
 │   ├── admin/             # Admin dashboard and blog management
@@ -300,7 +298,7 @@ src/
 ### Activity Tracking
 
 - **Strava Integration**: Latest fitness activities displayed with proper OAuth handling
-- **Goodreads Integration**: Currently reading books with progress tracking
+- **Hardcover Integration**: Currently reading books with progress tracking
 - **Caching Strategy**: 5-minute cache duration for optimal performance
 - **Fallback Handling**: Graceful degradation when APIs are unavailable
 
@@ -336,7 +334,7 @@ Ensure all required environment variables are configured in your deployment plat
 
 - Authentication (NextAuth + Google OAuth)
 - Database (Vercel KV)
-- External APIs (Strava, Unsplash, Goodreads)
+- External APIs (Strava, Unsplash, Hardcover)
 - AI APIs (Anthropic, OpenAI)
 - Security tokens (CRON_SECRET)
 
@@ -358,7 +356,7 @@ The application includes automated blog publishing via Vercel Cron Jobs:
 
 ### Public APIs
 
-- `/api/goodreads/*` - Reading activity data
+- `/api/hardcover/*` - Reading activity data
 - `/api/strava/*` - Fitness activity data
 - `/api/feed/rss` - Blog RSS feed
 - `/api/blog/posts` - Blog post listing

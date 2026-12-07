@@ -6,9 +6,9 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import {
+  FaBookOpen,
   FaEnvelope,
   FaGithub,
-  FaGoodreads,
   FaLinkedin,
   FaStrava,
 } from 'react-icons/fa6';
@@ -19,16 +19,11 @@ import {
   formatElapsedTime,
   getTimeAgo,
 } from '@/app/utils/index';
+import { HARDCOVER_PROFILE_URL } from '@/lib/hardcover/profile';
 import { analytics } from '../utils/analytics';
 import ActivityStatsCard from './ActivityStatsCard';
 import CurrentlyReading from './CurrentlyReading';
 import styles from './Footer.module.css';
-
-type Book = {
-  title: string;
-  currentPage: number | null;
-  totalPages: number | null;
-};
 
 export default function Footer() {
   const { isDarkMode } = useTheme();
@@ -43,9 +38,6 @@ export default function Footer() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [currentlyReading, setCurrentlyReading] = useState<Book[]>([]);
-  const [bookLoading, setBookLoading] = useState(true);
-  const [bookError, setBookError] = useState<string | null>(null);
 
   const year = moment().year();
 
@@ -84,52 +76,14 @@ export default function Footer() {
     }
   };
 
-  // Goodreads Book Fetching
-  async function fetchBooks() {
-    try {
-      setBookLoading(true);
-      setBookError(null);
-
-      const response = await fetch('/api/goodreads/currently-reading');
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch books: ${response.status}`);
-      }
-
-      const data = await response.json();
-      // Check if data is an array or has a books property
-      let booksArray = [];
-      if (Array.isArray(data)) {
-        booksArray = data;
-      } else if (data?.books && Array.isArray(data.books)) {
-        booksArray = data.books;
-      } else {
-        throw new Error('No books data received');
-      }
-
-      setCurrentlyReading(booksArray);
-    } catch (err) {
-      console.error('Error fetching books:', err);
-      setBookError(
-        err instanceof Error ? err.message : 'Failed to fetch books'
-      );
-      setCurrentlyReading([]); // Reset books on error
-    } finally {
-      setBookLoading(false);
-    }
-  }
-
   useEffect(() => {
     fetchActivity();
-    fetchBooks();
 
     // Fetch new data every 30 minutes
     const activityInterval = setInterval(fetchActivity, 1800000); // 30 minutes
-    const booksInterval = setInterval(fetchBooks, 3600000); // 60 minutes
 
     return () => {
       clearInterval(activityInterval);
-      clearInterval(booksInterval);
     };
   }, []);
 
@@ -321,18 +275,18 @@ export default function Footer() {
 
                 <div className={styles.liveFeedItem}>
                   <a
-                    href="https://www.goodreads.com/user/show/24890536-zach-liibbe"
+                    href={HARDCOVER_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() =>
                       handleExternalLinkClick(
-                        'https://www.goodreads.com/user/show/24890536-zach-liibbe',
-                        'Goodreads Profile'
+                        HARDCOVER_PROFILE_URL,
+                        'Hardcover Profile'
                       )
                     }
                   >
                     <span className={styles.feedIcon}>
-                      <FaGoodreads className={styles.goodreadsIcon} size={30} />
+                      <FaBookOpen className={styles.readingIcon} size={30} />
                     </span>
                   </a>
                   <p className={styles.liveFeedText}>

@@ -68,7 +68,7 @@ This is a Next.js 15 portfolio website with the following key characteristics:
 ### Key Features
 
 - **Theme System**: Dynamic gradient backgrounds with customizable colors, dark/light mode toggle, and animation controls
-- **Data Sources**: Integration with Goodreads (via serverless lambda) and Strava APIs for displaying reading activity and fitness data
+- **Data Sources**: Integration with Hardcover (GraphQL API) and Strava APIs for displaying reading activity and fitness data
 - **Caching**: Vercel KV store for API response caching and token management
 - **Image Optimization**: Next.js Image component with multiple remote domains configured
 
@@ -77,14 +77,13 @@ This is a Next.js 15 portfolio website with the following key characteristics:
 - `src/app/` - Next.js 15 app router pages and components
 - `src/lib/` - Shared utilities (KV store, Strava API, etc.)
 - `src/types/` - TypeScript type definitions
-- `goodreads-lambda/` - Separate serverless function for Goodreads data scraping
 - `public/` - Static assets including favicons and company logos
 
 ### External Integrations
 
 - **Vercel KV**: Redis-compatible key-value store for caching (5-minute cache duration)
 - **Strava API**: Fitness activity data with OAuth token refresh
-- **Goodreads**: Custom RSS feed integration with reading progress tracking
+- **Hardcover**: GraphQL API (`src/lib/hardcover/`) for reading progress and finished books; KV cache with a long-lived last-good fallback
 - **Vercel**: Deployment platform with automatic CI/CD from main branch
 
 ### Development Notes

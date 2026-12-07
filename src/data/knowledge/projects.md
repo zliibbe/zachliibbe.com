@@ -11,7 +11,7 @@
 **Key Features:**
 
 - AI-powered RAG chat system with vector database integration
-- Real-time data visualization from Strava and Goodreads APIs
+- Real-time data visualization from Strava and Hardcover APIs
 - Blog system with markdown content management
 - Dynamic theme system with gradient customization
 - Responsive design with accessibility compliance

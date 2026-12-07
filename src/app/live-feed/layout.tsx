@@ -4,11 +4,11 @@ import type React from 'react';
 export const metadata: Metadata = {
   title: 'Live Feed | Zach Liibbe - Real-time Activities & Reading',
   description:
-    "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Goodreads. Live feed of outdoor adventures, books, and audiobooks.",
+    "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Hardcover. Live feed of outdoor adventures, books, and audiobooks.",
   keywords: [
     'live feed',
     'Strava activities',
-    'Goodreads books',
+    'Hardcover books',
     'fitness tracking',
     'reading list',
     'outdoor activities',
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Live Feed | Zach Liibbe - Real-time Activities & Reading',
     description:
-      "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Goodreads. Live feed of outdoor adventures, books, and audiobooks.",
+      "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Hardcover. Live feed of outdoor adventures, books, and audiobooks.",
     url: 'https://zachliibbe.com/live-feed',
     siteName: 'Zach Liibbe',
     type: 'website',
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Live Feed | Zach Liibbe - Real-time Activities & Reading',
     description:
-      "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Goodreads.",
+      "Follow Zach Liibbe's real-time activities, fitness tracking via Strava API, and current reading from Hardcover.",
   },
   robots: {
     index: true,
