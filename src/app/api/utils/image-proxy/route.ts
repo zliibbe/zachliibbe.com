@@ -16,7 +16,8 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 
 function mediaType(contentTypeHeader: string | null): string {
-  return (contentTypeHeader ?? '').split(';')[0].trim().toLowerCase();
+  const [type = ''] = (contentTypeHeader ?? '').split(';');
+  return type.trim().toLowerCase();
 }
 
 function allowedImageUrl(raw: string | null): URL | null {
