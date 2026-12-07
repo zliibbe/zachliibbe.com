@@ -124,10 +124,10 @@ export default function LiveFeedPage() {
                     <p>
                       Latest audiobooks I&apos;ve listened to (via my{' '}
                       <a
-                        href={HARDCOVER_SHELF_URLS.read}
+                        href={HARDCOVER_SHELF_URLS.audiobooks}
                         className={styles.apiLink}
                       >
-                        Hardcover &apos;Read&apos; Shelf
+                        Hardcover &apos;Audiobooks&apos; List
                       </a>
                       )
                     </p>
