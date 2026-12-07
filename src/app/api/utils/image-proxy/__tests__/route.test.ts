@@ -63,11 +63,35 @@ describe('/api/utils/image-proxy', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('refuses a response that is not an image', async () => {
-    fetchMock.mockResolvedValue(imageResponse('text/html'));
+  it.each([
+    ['html', 'text/html'],
+    ['an svg, which can carry scripts', 'image/svg+xml'],
+    ['a missing type', ''],
+  ])('refuses %s', async (_name, contentType) => {
+    fetchMock.mockResolvedValue(imageResponse(contentType));
 
     const response = await GET(proxyRequest(COVER_URL));
 
     expect(response.status).toBe(502);
+  });
+
+  it('accepts a raster type with parameters', async () => {
+    fetchMock.mockResolvedValue(imageResponse('image/webp; charset=binary'));
+
+    const response = await GET(proxyRequest(COVER_URL));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/webp');
+  });
+
+  it('tells browsers not to sniff or run the content', async () => {
+    fetchMock.mockResolvedValue(imageResponse());
+
+    const response = await GET(proxyRequest(COVER_URL));
+
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; sandbox"
+    );
   });
 });

@@ -6,6 +6,19 @@ export const dynamic = 'force-dynamic';
 // anyone serve arbitrary files from this domain or reach internal addresses.
 const ALLOWED_IMAGE_HOSTS = new Set(['assets.hardcover.app']);
 
+// Raster formats only: an SVG can carry scripts that would run on this origin
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+
+function mediaType(contentTypeHeader: string | null): string {
+  return (contentTypeHeader ?? '').split(';')[0].trim().toLowerCase();
+}
+
 function allowedImageUrl(raw: string | null): URL | null {
   if (!raw || !URL.canParse(raw)) {
     return null;
@@ -35,10 +48,10 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!contentType.startsWith('image/')) {
-      console.error(`Image proxy got non-image content: ${contentType}`);
-      return new NextResponse('Upstream response is not an image', {
+    const contentType = mediaType(response.headers.get('content-type'));
+    if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
+      console.error(`Image proxy refused content type: ${contentType}`);
+      return new NextResponse('Upstream response is not an allowed image', {
         status: 502,
       });
     }
@@ -47,6 +60,8 @@ export async function GET(request: NextRequest) {
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=86400', // Cache for 24 hours
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
   } catch (error) {
