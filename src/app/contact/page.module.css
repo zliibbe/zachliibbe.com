@@ -85,6 +85,13 @@
   font-size: var(--fs-600);
 }
 
+.note {
+  max-width: 40rem;
+  margin-top: 2rem;
+  font-size: var(--fs-300);
+  color: var(--text-secondary);
+}
+
 .emailText {
   display: inline-flex;
   align-items: center;

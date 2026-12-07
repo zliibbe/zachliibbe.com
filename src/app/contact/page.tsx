@@ -16,6 +16,11 @@ export default function Contact() {
                   The quickest way to reach me is to send me an email:
                 </p>
                 <EmailCopy />
+                <p className={styles.note}>
+                  Book covers on this site belong to their publishers and
+                  artists. If you hold the rights to one and want it removed,
+                  email me and I&apos;ll take it down.
+                </p>
               </div>
             </div>
           </div>
