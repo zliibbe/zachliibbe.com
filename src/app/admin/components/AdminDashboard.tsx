@@ -4,7 +4,13 @@ import Link from 'next/link';
 import type { Session } from 'next-auth';
 import { signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
-import { MdAnalytics, MdArticle, MdChat, MdSettings } from 'react-icons/md';
+import {
+  MdAnalytics,
+  MdArticle,
+  MdChat,
+  MdFavorite,
+  MdSettings,
+} from 'react-icons/md';
 import styles from './AdminDashboard.module.css';
 
 interface AdminDashboardProps {
@@ -87,6 +93,14 @@ export default function AdminDashboard({ session }: AdminDashboardProps) {
                   </div>
                   <h3>Chat Knowledge</h3>
                   <p>Manage AI chat knowledge base content</p>
+                </Link>
+
+                <Link href="/me/health" className={styles.card}>
+                  <div className={styles.cardIcon}>
+                    <MdFavorite size={32} />
+                  </div>
+                  <h3>Health Dashboard</h3>
+                  <p>Sleep, activity, and training data from Garmin</p>
                 </Link>
 
                 <div className={styles.card}>
