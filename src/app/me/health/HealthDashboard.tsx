@@ -34,7 +34,7 @@ function usePersistedRange() {
   return [range, updateRange] as const;
 }
 
-// Sleep and Daily Activity can each pick their own range. Until they do
+// Sleep, Daily Activity and Advanced Training can each pick their own range. Until they do
 // (null), they follow the page range; changing the page range resets both.
 function useSectionRanges() {
   const [pageRange, setPageRange] = usePersistedRange();
@@ -42,11 +42,15 @@ function useSectionRanges() {
   const [activityRange, setActivityRange] = useState<HealthRangeKey | null>(
     null
   );
+  const [trainingRange, setTrainingRange] = useState<HealthRangeKey | null>(
+    null
+  );
 
   const changePageRange = (next: HealthRangeKey) => {
     setPageRange(next);
     setSleepRange(null);
     setActivityRange(null);
+    setTrainingRange(null);
   };
 
   return {
@@ -56,6 +60,8 @@ function useSectionRanges() {
     setSleepRange,
     activityRange: activityRange ?? pageRange,
     setActivityRange,
+    trainingRange: trainingRange ?? pageRange,
+    setTrainingRange,
   };
 }
 
@@ -90,7 +96,10 @@ export default function HealthDashboard() {
                   onRangeChange={ranges.setActivityRange}
                 />
                 <RecentActivitiesSection range={ranges.pageRange} />
-                <TrainingSection range={ranges.pageRange} />
+                <TrainingSection
+                  range={ranges.trainingRange}
+                  onRangeChange={ranges.setTrainingRange}
+                />
               </div>
             </div>
           </div>

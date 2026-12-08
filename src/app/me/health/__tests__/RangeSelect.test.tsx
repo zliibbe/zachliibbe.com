@@ -1,34 +1,75 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import RangeSelect from '../RangeSelect';
 
-describe('RangeSelect', () => {
-  it('renders a labelled select with four options', () => {
-    render(<RangeSelect value="7d" onChange={() => {}} />);
+function trigger(label = 'Range for all sections') {
+  return screen.getByRole('combobox', { name: new RegExp(label) });
+}
 
-    const select = screen.getByLabelText('Show');
-    expect(select).toBeInTheDocument();
-    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
+describe('RangeSelect', () => {
+  it('shows the current range on a labelled, collapsed trigger', () => {
+    render(<RangeSelect value="3d" onChange={() => {}} />);
+
+    expect(trigger()).toHaveTextContent('3 days');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('opens a styled list of four ranges with the current one selected', () => {
+    render(<RangeSelect value="7d" onChange={() => {}} />);
+    fireEvent.click(trigger());
+
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    const options = screen.getAllByRole('option');
+    expect(options.map(o => o.textContent)).toEqual([
       '24 hours',
       '3 days',
       '7 days',
       '30 days',
     ]);
+    expect(screen.getByRole('option', { name: '7 days' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
   });
 
-  it('shows the current value as selected', () => {
-    render(<RangeSelect value="3d" onChange={() => {}} />);
-    expect(screen.getByLabelText('Show')).toHaveValue('3d');
-  });
-
-  it('calls onChange with the chosen key', () => {
+  it('calls onChange and closes when an option is clicked', () => {
     const onChange = jest.fn();
     render(<RangeSelect value="7d" onChange={onChange} />);
 
-    fireEvent.change(screen.getByLabelText('Show'), {
-      target: { value: '30d' },
-    });
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole('option', { name: '30 days' }));
 
     expect(onChange).toHaveBeenCalledWith('30d');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('supports the keyboard: arrows move, Enter picks, Escape closes', () => {
+    const onChange = jest.fn();
+    render(<RangeSelect value="7d" onChange={onChange} />);
+    const button = trigger();
+
+    fireEvent.keyDown(button, { key: 'ArrowDown' });
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(button).toHaveAttribute(
+      'aria-activedescendant',
+      'health-range-option-7d'
+    );
+
+    fireEvent.keyDown(button, { key: 'ArrowDown' });
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('30d');
+
+    fireEvent.keyDown(button, { key: 'ArrowUp' });
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes when focus leaves the trigger', () => {
+    render(<RangeSelect value="7d" onChange={() => {}} />);
+    fireEvent.click(trigger());
+    fireEvent.blur(trigger());
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('uses a custom id and label when given', () => {
@@ -42,8 +83,8 @@ describe('RangeSelect', () => {
       />
     );
 
-    const select = screen.getByLabelText('Sleep & Recovery range');
-    expect(select).toHaveAttribute('id', 'sleep-range');
-    expect(select).toHaveValue('24h');
+    const button = trigger('Sleep & Recovery range');
+    expect(button).toHaveAttribute('id', 'sleep-range');
+    expect(button).toHaveTextContent('24 hours');
   });
 });
