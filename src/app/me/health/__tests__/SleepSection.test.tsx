@@ -14,6 +14,21 @@ function mockFetchOnce(body: unknown, ok = true) {
   });
 }
 
+function sleepDay(date: string, seconds: number) {
+  return {
+    date,
+    sleep: {
+      dailySleepDTO: {
+        sleepTimeSeconds: seconds,
+        deepSleepSeconds: 3600,
+        lightSleepSeconds: 14400,
+        remSleepSeconds: 3600,
+        awakeSleepSeconds: 60,
+      },
+    },
+  };
+}
+
 describe('SleepSection', () => {
   afterEach(() => {
     jest.clearAllMocks();
@@ -21,13 +36,13 @@ describe('SleepSection', () => {
 
   it('shows a loading state before data arrives', () => {
     (global.fetch as jest.Mock).mockReturnValue(new Promise(() => {}));
-    renderWithTheme(<SleepSection />);
+    renderWithTheme(<SleepSection range="7d" />);
     expect(screen.getByText('Loading sleep data...')).toBeInTheDocument();
   });
 
   it('shows an empty state when there is no sleep data yet', async () => {
     mockFetchOnce({ latest: null, series: [] });
-    renderWithTheme(<SleepSection />);
+    renderWithTheme(<SleepSection range="7d" />);
     await waitFor(() => {
       expect(screen.getByText('No sleep data synced yet.')).toBeInTheDocument();
     });
@@ -35,7 +50,7 @@ describe('SleepSection', () => {
 
   it('shows an error state when the fetch fails', async () => {
     mockFetchOnce(null, false);
-    renderWithTheme(<SleepSection />);
+    renderWithTheme(<SleepSection range="7d" />);
     await waitFor(() => {
       expect(screen.getByText(/Error:/)).toBeInTheDocument();
     });
@@ -61,7 +76,7 @@ describe('SleepSection', () => {
       ],
     });
 
-    renderWithTheme(<SleepSection />);
+    renderWithTheme(<SleepSection range="7d" />);
 
     await waitFor(() => {
       expect(screen.getByText('7h 32m')).toBeInTheDocument();
@@ -70,5 +85,65 @@ describe('SleepSection', () => {
     expect(screen.getByText('Deep')).toBeInTheDocument();
     expect(screen.getByText('Light')).toBeInTheDocument();
     expect(screen.getByText('REM')).toBeInTheDocument();
+  });
+
+  it('fetches the number of days for the selected range', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    renderWithTheme(<SleepSection range="3d" />);
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/me/health/sleep?range=3',
+        expect.anything()
+      );
+    });
+  });
+
+  it('refetches when the range changes', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    const { rerender } = renderWithTheme(<SleepSection range="7d" />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    mockFetchOnce({ latest: null, series: [] });
+    rerender(
+      <ThemeProvider>
+        <SleepSection range="30d" />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenLastCalledWith(
+        '/api/me/health/sleep?range=30',
+        expect.anything()
+      );
+    });
+  });
+
+  it('titles the trend chart with the range and trims older nights', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        sleepDay('2026-08-02', 25200),
+        sleepDay('2026-08-03', 27000),
+        sleepDay('2026-08-04', 28800),
+      ],
+    });
+    renderWithTheme(<SleepSection range="3d" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Sleep duration, last 3 days')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('shows only the latest night at 24 hours without a chart', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [sleepDay('2026-08-03', 27000), sleepDay('2026-08-04', 28800)],
+    });
+    renderWithTheme(<SleepSection range="24h" />);
+    await waitFor(() => {
+      expect(screen.getByText('Sleep, 2026-08-04')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Sleep duration, last/)).not.toBeInTheDocument();
   });
 });

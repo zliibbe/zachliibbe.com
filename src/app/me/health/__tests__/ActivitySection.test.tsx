@@ -21,7 +21,7 @@ describe('ActivitySection', () => {
 
   it('shows an empty state when there is no activity data yet', async () => {
     mockFetchOnce({ latest: null, series: [] });
-    renderWithTheme(<ActivitySection />);
+    renderWithTheme(<ActivitySection range="7d" />);
     await waitFor(() => {
       expect(
         screen.getByText('No activity data synced yet.')
@@ -59,7 +59,7 @@ describe('ActivitySection', () => {
       ],
     });
 
-    renderWithTheme(<ActivitySection />);
+    renderWithTheme(<ActivitySection range="7d" />);
 
     await waitFor(() => {
       expect(screen.getByText('7,275')).toBeInTheDocument();
@@ -68,5 +68,65 @@ describe('ActivitySection', () => {
     expect(screen.getByText('2,002')).toBeInTheDocument();
     // floors ascended summed from the floorValuesArray (3 + 3)
     expect(screen.getByText('6')).toBeInTheDocument();
+  });
+
+  it('fetches the number of days for the selected range', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    renderWithTheme(<ActivitySection range="30d" />);
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/me/health/activity?range=30',
+        expect.anything()
+      );
+    });
+  });
+
+  it('refetches when the range changes', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    const { rerender } = renderWithTheme(<ActivitySection range="7d" />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    mockFetchOnce({ latest: null, series: [] });
+    rerender(
+      <ThemeProvider>
+        <ActivitySection range="3d" />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenLastCalledWith(
+        '/api/me/health/activity?range=3',
+        expect.anything()
+      );
+    });
+  });
+
+  it('shows only the latest day at 24 hours without a steps chart', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 6754 } },
+        { date: '2026-08-04', summary: { totalSteps: 7275 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="24h" />);
+    await waitFor(() => {
+      expect(screen.getByText('7,275')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Steps, last/)).not.toBeInTheDocument();
+  });
+
+  it('titles the steps chart with the range', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 6754 } },
+        { date: '2026-08-04', summary: { totalSteps: 7275 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    await waitFor(() => {
+      expect(screen.getByText('Steps, last 3 days')).toBeInTheDocument();
+    });
   });
 });

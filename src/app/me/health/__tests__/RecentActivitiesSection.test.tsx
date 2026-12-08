@@ -14,6 +14,15 @@ function mockFetchOnce(body: unknown) {
   });
 }
 
+function localStamp(daysAgo: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(8, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return { stamp: `${day} 08:00:00`, day };
+}
+
 describe('RecentActivitiesSection', () => {
   afterEach(() => {
     jest.clearAllMocks();
@@ -21,20 +30,21 @@ describe('RecentActivitiesSection', () => {
 
   it('shows an empty state when there are no activities yet', async () => {
     mockFetchOnce({ activities: [] });
-    renderWithTheme(<RecentActivitiesSection />);
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
     await waitFor(() => {
       expect(screen.getByText('No activities synced yet.')).toBeInTheDocument();
     });
   });
 
   it('renders a formatted activity from the real Garmin response shape', async () => {
+    const { stamp, day } = localStamp(2);
     mockFetchOnce({
       activities: [
         {
           activityId: 123,
           activityName: 'Teller County Mountain Biking',
           activityType: { typeKey: 'mountain_biking' },
-          startTimeLocal: '2026-08-02 08:54:14',
+          startTimeLocal: stamp,
           distance: 7892.17,
           duration: 7440.23,
           calories: 817,
@@ -43,16 +53,14 @@ describe('RecentActivitiesSection', () => {
       ],
     });
 
-    renderWithTheme(<RecentActivitiesSection />);
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
 
     await waitFor(() => {
       expect(
         screen.getByText('Teller County Mountain Biking')
       ).toBeInTheDocument();
     });
-    expect(
-      screen.getByText('Mountain Biking · 2026-08-02')
-    ).toBeInTheDocument();
+    expect(screen.getByText(`Mountain Biking · ${day}`)).toBeInTheDocument();
     expect(screen.getByText('7.9 km')).toBeInTheDocument();
     expect(screen.getByText('2h 4m')).toBeInTheDocument();
     expect(screen.getByText('817 cal')).toBeInTheDocument();
@@ -65,7 +73,7 @@ describe('RecentActivitiesSection', () => {
         {
           activityId: 456,
           activityType: { typeKey: 'trail_running' },
-          startTimeLocal: '2026-08-01 07:00:00',
+          startTimeLocal: localStamp(3).stamp,
           distance: null,
           duration: null,
           calories: null,
@@ -74,10 +82,87 @@ describe('RecentActivitiesSection', () => {
       ],
     });
 
-    renderWithTheme(<RecentActivitiesSection />);
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
 
     await waitFor(() => {
       expect(screen.getByText('Trail Running')).toBeInTheDocument();
     });
+  });
+  it('only lists activities inside the selected range', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 1,
+          activityName: 'Recent Ride',
+          activityType: { typeKey: 'cycling' },
+          startTimeLocal: localStamp(1).stamp,
+        },
+        {
+          activityId: 2,
+          activityName: 'Old Run',
+          activityType: { typeKey: 'running' },
+          startTimeLocal: localStamp(10).stamp,
+        },
+      ],
+    });
+
+    renderWithTheme(<RecentActivitiesSection range="7d" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Recent Ride')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Old Run')).not.toBeInTheDocument();
+  });
+
+  it('shows a range-specific empty state when nothing falls inside the range', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 2,
+          activityName: 'Old Run',
+          activityType: { typeKey: 'running' },
+          startTimeLocal: localStamp(10).stamp,
+        },
+      ],
+    });
+
+    renderWithTheme(<RecentActivitiesSection range="3d" />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('No activities in the last 3 days.')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('re-filters without refetching when the range changes', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 2,
+          activityName: 'Ten Day Old Run',
+          activityType: { typeKey: 'running' },
+          startTimeLocal: localStamp(10).stamp,
+        },
+      ],
+    });
+
+    const { rerender } = renderWithTheme(
+      <RecentActivitiesSection range="7d" />
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText('No activities in the last 7 days.')
+      ).toBeInTheDocument();
+    });
+
+    rerender(
+      <ThemeProvider>
+        <RecentActivitiesSection range="30d" />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByText('Ten Day Old Run')).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });

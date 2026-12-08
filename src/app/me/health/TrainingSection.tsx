@@ -2,6 +2,12 @@
 
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
+import {
+  type HealthRangeKey,
+  lastNDays,
+  rangeDays,
+  rangeLabel,
+} from '@/lib/garmin-health/range';
 import type { TrainingSnapshot } from '@/lib/garmin-health/types';
 import {
   SkeletonChart,
@@ -60,20 +66,24 @@ function mostRecentValue(
   return null;
 }
 
-export default function TrainingSection() {
+export default function TrainingSection({ range }: { range: HealthRangeKey }) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.accentPrimary;
-  const { rows, loading, error } = useHealthCategoryData<
-    TrainingSnapshot,
-    TrainingRow
-  >({
-    url: '/api/me/health/training?range=30',
+  const days = rangeDays(range);
+  const {
+    rows: fetched,
+    loading,
+    refreshing,
+    error,
+  } = useHealthCategoryData<TrainingSnapshot, TrainingRow>({
+    url: `/api/me/health/training?range=${days}`,
     jsonKey: 'series',
     label: 'training data',
     extractRow,
     sortKey: r => r.date,
   });
 
+  const rows = fetched && lastNDays(fetched, days);
   const allRows = rows ?? [];
   const vo2 = mostRecentValue(allRows, 'vo2Max');
   const load = mostRecentValue(allRows, 'weeklyTrainingLoad');
@@ -81,7 +91,10 @@ export default function TrainingSection() {
   const latestSyncedDate = rows?.at(-1)?.date ?? null;
 
   return (
-    <section className={shared.section}>
+    <section
+      className={shared.section}
+      data-refreshing={refreshing || undefined}
+    >
       <div className={shared.sectionHeader}>
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Advanced Training</h2>
@@ -131,7 +144,7 @@ export default function TrainingSection() {
                 value: r.weeklyTrainingLoad as number,
               }))}
             accentColor={accentColor}
-            title={`Weekly training load, last ${allRows.length} days`}
+            title={`Weekly training load, last ${rangeLabel(range)}`}
             tableCaption="Weekly training load by day"
           />
         </>

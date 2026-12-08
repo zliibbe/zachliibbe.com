@@ -21,7 +21,7 @@ describe('TrainingSection', () => {
 
   it('shows an empty state when nothing is synced yet', async () => {
     mockFetchOnce({ latest: null, series: [] });
-    renderWithTheme(<TrainingSection />);
+    renderWithTheme(<TrainingSection range="7d" />);
     await waitFor(() => {
       expect(
         screen.getByText('No training data synced yet.')
@@ -55,7 +55,7 @@ describe('TrainingSection', () => {
       ],
     });
 
-    renderWithTheme(<TrainingSection />);
+    renderWithTheme(<TrainingSection range="7d" />);
 
     await waitFor(() => {
       expect(screen.getByText('48.4')).toBeInTheDocument();
@@ -77,5 +77,57 @@ describe('TrainingSection', () => {
     expect(
       within(loadTile as HTMLElement).getByText('411')
     ).toBeInTheDocument();
+  });
+
+  it('fetches the number of days for the selected range', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    renderWithTheme(<TrainingSection range="30d" />);
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/me/health/training?range=30',
+        expect.anything()
+      );
+    });
+  });
+
+  it('refetches when the range changes', async () => {
+    mockFetchOnce({ latest: null, series: [] });
+    const { rerender } = renderWithTheme(<TrainingSection range="7d" />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    mockFetchOnce({ latest: null, series: [] });
+    rerender(
+      <ThemeProvider>
+        <TrainingSection range="3d" />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenLastCalledWith(
+        '/api/me/health/training?range=3',
+        expect.anything()
+      );
+    });
+  });
+
+  it('titles the load chart with the range', async () => {
+    const day = (date: string, load: number) => ({
+      date,
+      training_status: {
+        mostRecentTrainingStatus: {
+          latestTrainingStatusData: { '1': { weeklyTrainingLoad: load } },
+        },
+      },
+    });
+    mockFetchOnce({
+      latest: null,
+      series: [day('2026-08-02', 400), day('2026-08-03', 410)],
+    });
+    renderWithTheme(<TrainingSection range="3d" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Weekly training load, last 3 days')
+      ).toBeInTheDocument();
+    });
   });
 });

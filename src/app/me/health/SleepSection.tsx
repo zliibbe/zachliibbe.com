@@ -3,6 +3,12 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { type Theme, themes } from '@/app/styles/themes';
+import {
+  type HealthRangeKey,
+  lastNDays,
+  rangeDays,
+  rangeLabel,
+} from '@/lib/garmin-health/range';
 import type { SleepSnapshot } from '@/lib/garmin-health/types';
 import styles from './SleepSection.module.css';
 import {
@@ -217,20 +223,24 @@ function SleepStagesBar({
   );
 }
 
-export default function SleepSection() {
+export default function SleepSection({ range }: { range: HealthRangeKey }) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientOne;
-  const { rows, loading, error } = useHealthCategoryData<
-    SleepSnapshot,
-    SleepRow
-  >({
-    url: '/api/me/health/sleep?range=14',
+  const days = rangeDays(range);
+  const {
+    rows: fetched,
+    loading,
+    refreshing,
+    error,
+  } = useHealthCategoryData<SleepSnapshot, SleepRow>({
+    url: `/api/me/health/sleep?range=${days}`,
     jsonKey: 'series',
     label: 'sleep data',
     extractRow,
     sortKey: r => r.date,
   });
 
+  const rows = fetched && lastNDays(fetched, days);
   const withSleepData = (rows ?? []).filter(r => r.totalSeconds !== null);
   const mostRecent = withSleepData[withSleepData.length - 1] ?? null;
   // Freshness of the sync job itself, independent of which fields Garmin
@@ -239,7 +249,10 @@ export default function SleepSection() {
   const latestSyncedDate = rows?.at(-1)?.date ?? null;
 
   return (
-    <section className={shared.section}>
+    <section
+      className={shared.section}
+      data-refreshing={refreshing || undefined}
+    >
       <div className={shared.sectionHeader}>
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Sleep &amp; Recovery</h2>
@@ -288,7 +301,7 @@ export default function SleepSection() {
               value: (r.totalSeconds as number) / 3600,
             }))}
             accentColor={accentColor}
-            title={`Sleep duration, last ${withSleepData.length} nights`}
+            title={`Sleep duration, last ${rangeLabel(range)}`}
             formatValue={v => `${v.toFixed(1)}h`}
             tableCaption="Sleep duration by night"
           />
