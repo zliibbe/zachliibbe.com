@@ -72,6 +72,22 @@ describe('RangeSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  // Safari never focuses a clicked button, so blur alone can't close it.
+  it('closes on a press outside, without relying on focus', () => {
+    render(
+      <div>
+        <RangeSelect value="7d" onChange={() => {}} />
+        <p>Elsewhere</p>
+      </div>
+    );
+    fireEvent.click(trigger());
+    fireEvent.pointerDown(screen.getByRole('option', { name: '3 days' }));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    fireEvent.pointerDown(screen.getByText('Elsewhere'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
   it('uses a custom id and label when given', () => {
     render(
       <RangeSelect

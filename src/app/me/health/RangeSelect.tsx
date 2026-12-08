@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { HEALTH_RANGES, type HealthRangeKey } from '@/lib/garmin-health/range';
 import styles from './RangeSelect.module.css';
 
@@ -25,6 +25,18 @@ export default function RangeSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const controlRef = useRef<HTMLDivElement>(null);
+
+  // Safari doesn't focus a clicked button, so the trigger's blur never
+  // fires there; close on any press outside the control instead.
+  useEffect(() => {
+    if (!open) return;
+    const closeIfOutside = (e: PointerEvent) => {
+      if (!controlRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeIfOutside);
+    return () => document.removeEventListener('pointerdown', closeIfOutside);
+  }, [open]);
 
   const labelId = `${id}-label`;
   const listId = `${id}-listbox`;
@@ -81,7 +93,11 @@ export default function RangeSelect({
       <span id={labelId} className={hideLabel ? styles.srOnly : styles.label}>
         {label}
       </span>
-      <div className={styles.control} data-open={open || undefined}>
+      <div
+        ref={controlRef}
+        className={styles.control}
+        data-open={open || undefined}
+      >
         <button
           id={id}
           type="button"
