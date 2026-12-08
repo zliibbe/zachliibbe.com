@@ -17,17 +17,43 @@ export async function getStravaToken(): Promise<TokenData | null> {
   }
 }
 
+// Strava can rotate the refresh token on any refresh, so the latest one lives
+// in KV and is tried first. The env value seeds the very first refresh, covers
+// a KV outage, and takes over after the app is revoked and re-authorized
+// (KV then holds a dead token and env holds the new one).
+async function refreshTokenCandidates(): Promise<string[]> {
+  const stored = await getStravaToken();
+  const candidates = [stored?.refresh_token, process.env.STRAVA_REFRESH_TOKEN];
+  return [...new Set(candidates.filter((t): t is string => Boolean(t)))];
+}
+
 export async function refreshStravaToken(): Promise<string> {
   // console.log("Refreshing Strava token...");
 
   const clientId = process.env.STRAVA_CLIENT_ID;
   const clientSecret = process.env.STRAVA_CLIENT_SECRET;
-  const refreshToken = process.env.STRAVA_REFRESH_TOKEN;
+  const candidates = await refreshTokenCandidates();
 
-  if (!clientId || !clientSecret || !refreshToken) {
+  if (!clientId || !clientSecret || candidates.length === 0) {
     throw new Error('Missing Strava credentials in environment variables');
   }
 
+  let lastError: unknown;
+  for (const refreshToken of candidates) {
+    try {
+      return await refreshWith(clientId, clientSecret, refreshToken);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function refreshWith(
+  clientId: string,
+  clientSecret: string,
+  refreshToken: string
+): Promise<string> {
   const params = new URLSearchParams({
     client_id: clientId,
     client_secret: clientSecret,
