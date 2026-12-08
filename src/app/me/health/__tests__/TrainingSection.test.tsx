@@ -130,4 +130,65 @@ describe('TrainingSection', () => {
       ).toBeInTheDocument();
     });
   });
+  describe('training status and optimal load band', () => {
+    const day = (
+      date: string,
+      fields: Record<string, unknown>
+    ): Record<string, unknown> => ({
+      date,
+      training_status: {
+        mostRecentTrainingStatus: {
+          latestTrainingStatusData: {
+            '1': { weeklyTrainingLoad: 180, ...fields },
+          },
+        },
+      },
+    });
+
+    it('shows the latest training status label with its date', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          day('2026-08-02', { trainingStatus: 2 }),
+          day('2026-08-03', { trainingStatus: 2 }),
+        ],
+      });
+      renderWithTheme(<TrainingSection range="7d" />);
+      const label = await screen.findByText('Training status, 08/03/2026');
+      const tile = label.closest('div');
+      expect(
+        within(tile as HTMLElement).getByText('Unproductive')
+      ).toBeInTheDocument();
+    });
+
+    it('hides the status tile when the code is not one we can label', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          day('2026-08-02', { trainingStatus: 0 }),
+          day('2026-08-03', { trainingStatus: 0 }),
+        ],
+      });
+      renderWithTheme(<TrainingSection range="7d" />);
+      await screen.findByText('Weekly training load, last 7 days');
+      expect(
+        screen.queryByText(/^Training status, \d/)
+      ).not.toBeInTheDocument();
+    });
+
+    it("shades Garmin's optimal load range behind the load chart", async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          day('2026-08-02', { loadTunnelMin: 113, loadTunnelMax: 261 }),
+          day('2026-08-03', { loadTunnelMin: 113, loadTunnelMax: 261 }),
+        ],
+      });
+      renderWithTheme(<TrainingSection range="7d" />);
+      expect(await screen.findByTestId('trend-band')).toBeInTheDocument();
+      expect(
+        screen.getByText('Shaded band: optimal load range from Garmin.')
+      ).toBeInTheDocument();
+    });
+  });
 });
