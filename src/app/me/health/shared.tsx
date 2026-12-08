@@ -183,12 +183,16 @@ export function TrendLineChart({
   title,
   formatValue = (v: number) => String(v),
   tableCaption,
+  goal,
 }: {
   points: TrendPoint[];
   accentColor: string;
   title: string;
   formatValue?: (v: number) => string;
   tableCaption: string;
+  // Optional target drawn as a dotted line behind the trend; the chart
+  // also gets a card background, matching the steps chart.
+  goal?: number;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   if (points.length < 2) return null;
@@ -197,13 +201,15 @@ export function TrendLineChart({
   const h = 140;
   const padding = 24;
   const min = Math.min(...points.map(p => p.value), 0);
-  const max = Math.max(...points.map(p => p.value));
+  // Scale to at least the goal so its line stays inside the chart.
+  const max = Math.max(...points.map(p => p.value), goal ?? -Infinity);
   const range = max - min || 1;
+  const toY = (value: number) =>
+    h - padding - ((value - min) / range) * (h - padding * 2);
 
   const coords = points.map((p, i) => {
     const x = padding + (i / (points.length - 1)) * (w - padding * 2);
-    const y = h - padding - ((p.value - min) / range) * (h - padding * 2);
-    return { ...p, x, y };
+    return { ...p, x, y: toY(p.value) };
   });
   const path = coords
     .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
@@ -223,7 +229,13 @@ export function TrendLineChart({
   const isHovering = hoverIndex !== null;
 
   return (
-    <div className={styles.trendBlock}>
+    <div
+      className={
+        goal === undefined
+          ? styles.trendBlock
+          : `${styles.trendBlock} ${styles.trendBlockCard}`
+      }
+    >
       <div className={styles.trendHeader}>
         <h3 className={styles.trendTitle}>{title}</h3>
       </div>
@@ -242,6 +254,19 @@ export function TrendLineChart({
             stroke="var(--chart-baseline)"
             strokeWidth="1"
           />
+          {goal !== undefined && (
+            <line
+              x1={padding}
+              y1={toY(goal)}
+              x2={w - padding}
+              y2={toY(goal)}
+              stroke="var(--chart-muted)"
+              strokeWidth="2"
+              strokeDasharray="2,4"
+              strokeLinecap="round"
+              data-testid="trend-goal-line"
+            />
+          )}
           <path
             d={path}
             fill="none"

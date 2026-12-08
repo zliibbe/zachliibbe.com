@@ -225,6 +225,8 @@ function SleepStagesBar({
   );
 }
 
+const SLEEP_GOAL_HOURS = 9;
+
 export default function SleepSection({
   range,
   onRangeChange,
@@ -318,6 +320,7 @@ export default function SleepSection({
               value: (r.totalSeconds as number) / 3600,
             }))}
             accentColor={accentColor}
+            goal={SLEEP_GOAL_HOURS}
             title={`Sleep duration, last ${rangeLabel(range)}`}
             formatValue={v => `${v.toFixed(1)}h`}
             tableCaption="Sleep duration by night"
