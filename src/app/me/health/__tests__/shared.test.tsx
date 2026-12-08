@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import {
+  dropLoneBands,
   formatDuration,
   SkeletonChart,
   SkeletonList,
@@ -366,6 +367,28 @@ describe('TrendLineChart', () => {
     // Two runs of 2+ banded days; the lone banded last day draws nothing.
     expect(screen.getAllByTestId('trend-band')).toHaveLength(2);
   });
+
+  it('ignores a lone banded day when scaling the chart', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0 },
+          { date: '2026-08-02', value: 6, band: { low: 3, high: 60 } },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+        yAxis
+        formatTick={v => String(v)}
+      />
+    );
+    const labels = screen
+      .getAllByTestId('trend-y-tick')
+      .map(t => t.textContent);
+    // Scale spans the values (0 to 6), not the lone band's high of 60.
+    expect(labels.map(Number).every(v => v <= 6)).toBe(true);
+    expect(screen.queryByTestId('trend-band')).not.toBeInTheDocument();
+  });
 });
 
 describe('useHealthCategoryData', () => {
@@ -403,5 +426,31 @@ describe('useHealthCategoryData', () => {
     rerender({ url: '/a?range=30' });
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.refreshing).toBe(false);
+  });
+});
+
+describe('dropLoneBands', () => {
+  const band = { low: 3, high: 6 };
+
+  it('keeps bands on back-to-back banded days', () => {
+    const points = [
+      { date: '2026-08-01', value: 1, band },
+      { date: '2026-08-02', value: 2, band },
+    ];
+    expect(dropLoneBands(points)).toEqual(points);
+  });
+
+  it('drops a band with no banded neighbor', () => {
+    expect(
+      dropLoneBands([
+        { date: '2026-08-01', value: 1, band },
+        { date: '2026-08-02', value: 2 },
+        { date: '2026-08-03', value: 3, band },
+      ])
+    ).toEqual([
+      { date: '2026-08-01', value: 1 },
+      { date: '2026-08-02', value: 2 },
+      { date: '2026-08-03', value: 3 },
+    ]);
   });
 });

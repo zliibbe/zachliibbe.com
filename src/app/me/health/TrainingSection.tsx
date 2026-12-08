@@ -13,6 +13,7 @@ import { trainingStatusLabel } from '@/lib/garmin-health/training-status';
 import type { TrainingSnapshot } from '@/lib/garmin-health/types';
 import RangeSelect from './RangeSelect';
 import {
+  dropLoneBands,
   SkeletonChart,
   SkeletonStatRow,
   StalenessIndicator,
@@ -110,13 +111,15 @@ export default function TrainingSection({
   const load = mostRecentValue(allRows, 'weeklyTrainingLoad');
   const status = mostRecentValue(allRows, 'trainingStatus');
   const statusLabel = trainingStatusLabel(status?.value ?? null);
-  const loadPoints = allRows
-    .filter(r => r.weeklyTrainingLoad !== null)
-    .map(r => ({
-      date: r.date,
-      value: r.weeklyTrainingLoad as number,
-      ...(r.loadBand && { band: r.loadBand }),
-    }));
+  const loadPoints = dropLoneBands(
+    allRows
+      .filter(r => r.weeklyTrainingLoad !== null)
+      .map(r => ({
+        date: r.date,
+        value: r.weeklyTrainingLoad as number,
+        ...(r.loadBand && { band: r.loadBand }),
+      }))
+  );
   const hasBand = loadPoints.some(p => p.band !== undefined);
   const hasAnyData = vo2 !== null || load !== null;
   const latestSyncedDate = rows?.at(-1)?.date ?? null;

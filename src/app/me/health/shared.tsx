@@ -175,13 +175,25 @@ interface TrendPoint {
   band?: { low: number; high: number };
 }
 
+// A band needs a banded neighbor to draw. Drop lone bands so they neither
+// stretch the scale nor claim a band that never shows.
+export function dropLoneBands<T extends TrendPoint>(points: T[]): T[] {
+  return points.map((p, i) => {
+    const hasNeighbor =
+      points[i - 1]?.band !== undefined || points[i + 1]?.band !== undefined;
+    if (p.band === undefined || hasNeighbor) return p;
+    const { band: _lone, ...rest } = p;
+    return rest as T;
+  });
+}
+
 // Line charts get a crosshair that snaps to the nearest data position (per
 // the dataviz skill's interaction spec), not a per-mark hover -- one hit
 // zone per point, each roughly half the distance to its neighbors, so the
 // pointer only has to be closest, not dead-center. Keyboard focus (Tab
 // through the hit zones) shows the same tooltip as hover.
 export function TrendLineChart({
-  points,
+  points: rawPoints,
   accentColor,
   title,
   formatValue = (v: number) => String(v),
@@ -214,6 +226,7 @@ export function TrendLineChart({
   formatTick?: (v: number) => string;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const points = dropLoneBands(rawPoints);
   if (points.length < 2) return null;
 
   const w = 640;

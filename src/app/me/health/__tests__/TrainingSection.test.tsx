@@ -208,5 +208,21 @@ describe('TrainingSection', () => {
         screen.getByText('Shaded band: optimal load range from Garmin.')
       ).toBeInTheDocument();
     });
+
+    it('shows no band key when only one day has a band', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          day('2026-08-02', {}),
+          day('2026-08-03', { loadTunnelMin: 113, loadTunnelMax: 261 }),
+        ],
+      });
+      renderWithTheme(<TrainingSection range="7d" />);
+      await screen.findByText('Weekly training load, last 7 days');
+      expect(screen.queryByTestId('trend-band')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Shaded band: optimal load range from Garmin.')
+      ).not.toBeInTheDocument();
+    });
   });
 });
