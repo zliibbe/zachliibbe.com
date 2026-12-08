@@ -1,0 +1,125 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  margin: 0 8rem;
+  border-radius: 0.5rem;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.contentWrapper {
+  display: flex;
+  gap: 2rem;
+  padding: 0 2rem;
+  flex-grow: 1;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  flex-grow: 1;
+}
+
+.title {
+  font-size: 2.5rem;
+  margin-bottom: 0;
+  color: var(--text-primary);
+  display: flex;
+  justify-content: center;
+}
+
+.subtitle {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 1.5rem 1.75rem;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+  background: var(--background-secondary);
+  border-left: 6px solid var(--accentPrimary);
+}
+
+.days {
+  font-size: 3.5rem;
+  font-weight: var(--fw-bold);
+  line-height: 0.9;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.raceName {
+  font-size: 1.25rem;
+  font-weight: var(--fw-semi-bold);
+  color: var(--text-primary);
+}
+
+.heroSub {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.card {
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+  background: var(--background-secondary);
+  margin: 0;
+}
+
+.cardTitle {
+  font-size: 1.125rem;
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+}
+
+.muted {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .container {
+    margin: 1rem 0;
+  }
+
+  .contentWrapper {
+    flex-direction: column;
+    padding: 1rem;
+  }
+
+  .days {
+    font-size: 2.75rem;
+  }
+}
+
+@media (min-width: 769px) {
+  .container {
+    margin: 0 4rem;
+  }
+}
+
+@media (min-width: 1025px) {
+  .container {
+    margin: 0 8rem;
+  }
+}
