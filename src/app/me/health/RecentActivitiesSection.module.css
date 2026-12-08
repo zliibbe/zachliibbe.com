@@ -1,3 +1,26 @@
+.columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 1025px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.column {
+  min-width: 0;
+}
+
+.columnTitle {
+  margin: 0 0 0.75rem;
+  font-size: var(--fs-400);
+  color: var(--text-primary);
+}
+
 .list {
   display: flex;
   flex-direction: column;

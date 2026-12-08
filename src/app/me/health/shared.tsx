@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatDisplayDate } from '@/lib/garmin-health/date';
 import styles from './shared.module.css';
 
 export function formatDuration(seconds: number): string {
@@ -7,8 +8,10 @@ export function formatDuration(seconds: number): string {
   return `${h}h ${m}m`;
 }
 
+const METERS_PER_MILE = 1609.344;
+
 export function formatDistance(meters: number): string {
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${(meters / METERS_PER_MILE).toFixed(1)} mi`;
 }
 
 // Every /me/health section fetches one category's series on mount, extracts
@@ -258,7 +261,7 @@ export function TrendLineChart({
               fill="transparent"
               tabIndex={0}
               role="button"
-              aria-label={`${z.date}: ${formatValue(z.value)}`}
+              aria-label={`${formatDisplayDate(z.date)}: ${formatValue(z.value)}`}
               onPointerEnter={() => setHoverIndex(i)}
               onPointerLeave={() => setHoverIndex(null)}
               onFocus={() => setHoverIndex(i)}
@@ -308,7 +311,9 @@ export function TrendLineChart({
               <span className={styles.tooltipValue}>
                 {formatValue(active.value)}
               </span>
-              <span className={styles.tooltipLabel}>{active.date}</span>
+              <span className={styles.tooltipLabel}>
+                {formatDisplayDate(active.date)}
+              </span>
             </div>
           </ChartTooltip>
         )}
@@ -325,7 +330,7 @@ export function TrendLineChart({
           <tbody>
             {points.map(p => (
               <tr key={p.date}>
-                <td>{p.date}</td>
+                <td>{formatDisplayDate(p.date)}</td>
                 <td>{formatValue(p.value)}</td>
               </tr>
             ))}

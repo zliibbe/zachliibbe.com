@@ -142,7 +142,7 @@ describe('SleepSection', () => {
     });
     renderWithTheme(<SleepSection range="24h" />);
     await waitFor(() => {
-      expect(screen.getByText('Sleep, 2026-08-04')).toBeInTheDocument();
+      expect(screen.getByText('Sleep, 08/04/2026')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Sleep duration, last/)).not.toBeInTheDocument();
   });

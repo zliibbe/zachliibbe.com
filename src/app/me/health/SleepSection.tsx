@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { type Theme, themes } from '@/app/styles/themes';
+import { formatDisplayDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
   lastNDays,
@@ -275,9 +276,9 @@ export default function SleepSection({ range }: { range: HealthRangeKey }) {
       )}
       {!loading && !error && mostRecent && (
         <>
-          <div className={shared.statRow}>
+          <div className={`${shared.statRow} ${shared.statRowCentered}`}>
             <StatTile
-              label={`Sleep, ${mostRecent.date}`}
+              label={`Sleep, ${formatDisplayDate(mostRecent.date)}`}
               value={formatDuration(mostRecent.totalSeconds as number)}
               sparkline={withSleepData.map(r => r.totalSeconds as number)}
               accentColor={accentColor}

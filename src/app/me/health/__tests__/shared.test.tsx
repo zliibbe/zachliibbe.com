@@ -185,12 +185,12 @@ describe('TrendLineChart', () => {
       />
     );
 
-    const firstHitZone = screen.getByRole('button', { name: /2026-08-01/ });
+    const firstHitZone = screen.getByRole('button', { name: /08\/01\/2026/ });
     fireEvent.focus(firstHitZone);
 
     const tooltip = screen.getByRole('status');
     expect(within(tooltip).getByText('7h')).toBeInTheDocument();
-    expect(within(tooltip).getByText('2026-08-01')).toBeInTheDocument();
+    expect(within(tooltip).getByText('08/01/2026')).toBeInTheDocument();
   });
 
   it('hides the tooltip on blur', () => {
@@ -204,7 +204,7 @@ describe('TrendLineChart', () => {
       />
     );
 
-    const firstHitZone = screen.getByRole('button', { name: /2026-08-01/ });
+    const firstHitZone = screen.getByRole('button', { name: /08\/01\/2026/ });
     fireEvent.focus(firstHitZone);
     fireEvent.blur(firstHitZone);
 

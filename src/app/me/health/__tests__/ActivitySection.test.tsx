@@ -64,7 +64,7 @@ describe('ActivitySection', () => {
     await waitFor(() => {
       expect(screen.getByText('7,275')).toBeInTheDocument();
     });
-    expect(screen.getByText('6.2 km')).toBeInTheDocument();
+    expect(screen.getByText('3.9 mi')).toBeInTheDocument();
     expect(screen.getByText('2,002')).toBeInTheDocument();
     // floors ascended summed from the floorValuesArray (3 + 3)
     expect(screen.getByText('6')).toBeInTheDocument();
@@ -128,5 +128,34 @@ describe('ActivitySection', () => {
     await waitFor(() => {
       expect(screen.getByText('Steps, last 3 days')).toBeInTheDocument();
     });
+  });
+
+  it('draws the 10k step goal line relative to the tallest bar', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 6754 } },
+        { date: '2026-08-04', summary: { totalSteps: 20000 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    const goal = await screen.findByTestId('steps-goal-line');
+    expect(goal).toHaveStyle({ bottom: '50%' });
+  });
+
+  it('keeps the 10k goal line in view when every day is under 10k', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 2500 } },
+        { date: '2026-08-04', summary: { totalSteps: 5000 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    const goal = await screen.findByTestId('steps-goal-line');
+    expect(goal).toHaveStyle({ bottom: '100%' });
+    expect(
+      screen.getByRole('button', { name: /5,000 steps/ }).firstElementChild
+    ).toHaveStyle({ height: '50%' });
   });
 });
