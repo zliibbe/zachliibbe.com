@@ -40,11 +40,23 @@ describe('formatDuration', () => {
 
 describe('StatTile', () => {
   it('renders the label and value', () => {
-    render(
-      <StatTile label="Steps, 2026-08-04" value="7,275" accentColor="#2a78d6" />
-    );
-    expect(screen.getByText('Steps, 2026-08-04')).toBeInTheDocument();
+    render(<StatTile label="Steps" value="7,275" accentColor="#2a78d6" />);
+    expect(screen.getByText('Steps')).toBeInTheDocument();
     expect(screen.getByText('7,275')).toBeInTheDocument();
+  });
+
+  it('shows the date apart from the label, without a comma', () => {
+    render(
+      <StatTile
+        label="Steps"
+        date="08/04/2026"
+        value="7,275"
+        accentColor="#2a78d6"
+      />
+    );
+    expect(screen.getByText('Steps')).toBeInTheDocument();
+    expect(screen.getByText('08/04/2026')).toBeInTheDocument();
+    expect(screen.queryByText(/,\s*08\/04/)).not.toBeInTheDocument();
   });
 
   it('renders a sparkline when given at least 2 values', () => {

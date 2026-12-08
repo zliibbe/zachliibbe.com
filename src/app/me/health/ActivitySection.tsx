@@ -249,14 +249,16 @@ export default function ActivitySection({
         <>
           <div className={shared.statGrid}>
             <StatTile
-              label={`Steps, ${formatDisplayDate(mostRecent.date)}`}
+              label="Steps"
+              date={formatDisplayDate(mostRecent.date)}
               value={(mostRecent.steps as number).toLocaleString()}
               sparkline={withData.map(r => r.steps as number)}
               accentColor={accentColor}
             />
             {mostRecent.distanceMeters !== null && (
               <StatTile
-                label="Distance that day"
+                label="Distance"
+                date={formatDisplayDate(mostRecent.date)}
                 value={formatDistance(mostRecent.distanceMeters)}
                 sparkline={withData
                   .filter(r => r.distanceMeters !== null)
@@ -266,7 +268,8 @@ export default function ActivitySection({
             )}
             {mostRecent.calories !== null && (
               <StatTile
-                label="Calories that day"
+                label="Calories"
+                date={formatDisplayDate(mostRecent.date)}
                 value={mostRecent.calories.toLocaleString()}
                 sparkline={withData
                   .filter(r => r.calories !== null)
@@ -276,7 +279,8 @@ export default function ActivitySection({
             )}
             {mostRecent.floorsAscended !== null && (
               <StatTile
-                label="Floors climbed that day"
+                label="Floors climbed"
+                date={formatDisplayDate(mostRecent.date)}
                 value={String(mostRecent.floorsAscended)}
                 accentColor={accentColor}
               />

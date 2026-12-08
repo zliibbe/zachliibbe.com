@@ -318,14 +318,16 @@ export default function SleepSection({
         <>
           <div className={`${shared.statRow} ${shared.statRowCentered}`}>
             <StatTile
-              label={`Sleep, ${formatDisplayDate(mostRecent.date)}`}
+              label="Sleep"
+              date={formatDisplayDate(mostRecent.date)}
               value={formatDuration(mostRecent.totalSeconds as number)}
               sparkline={withSleepData.map(r => r.totalSeconds as number)}
               accentColor={accentColor}
             />
             {mostRecent.stressAvg !== null && (
               <StatTile
-                label="Avg stress that day"
+                label="Avg stress"
+                date={formatDisplayDate(mostRecent.date)}
                 value={String(mostRecent.stressAvg)}
                 sparkline={withSleepData
                   .filter(r => r.stressAvg !== null)
@@ -335,7 +337,8 @@ export default function SleepSection({
             )}
             {latestRestingHr !== null && (
               <StatTile
-                label={`Resting HR, ${formatDisplayDate(latestRestingHr.date)}`}
+                label="Resting HR"
+                date={formatDisplayDate(latestRestingHr.date)}
                 value={`${latestRestingHr.restingHr} bpm`}
                 sparkline={withRestingHr.map(r => r.restingHr as number)}
                 accentColor={accentColor}

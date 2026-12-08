@@ -579,18 +579,23 @@ export function SkeletonList({ count }: { count: number }) {
 
 export function StatTile({
   label,
+  date,
   value,
   sparkline,
   accentColor,
 }: {
   label: string;
+  date?: string;
   value: string;
   sparkline?: number[];
   accentColor: string;
 }) {
   return (
     <div className={styles.statTile}>
-      <span className={styles.statTileLabel}>{label}</span>
+      <span className={styles.statTileHeader}>
+        <span className={styles.statTileLabel}>{label}</span>
+        {date && <span className={styles.statTileDate}>{date}</span>}
+      </span>
       <div className={styles.statTileRow}>
         <span className={styles.statTileValue}>{value}</span>
         {sparkline && (

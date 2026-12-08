@@ -165,21 +165,24 @@ export default function TrainingSection({
           <div className={`${shared.statRow} ${shared.statRowCentered}`}>
             {status !== null && statusLabel !== null && (
               <StatTile
-                label={`Training status, ${formatDisplayDate(status.date)}`}
+                label="Training status"
+                date={formatDisplayDate(status.date)}
                 value={statusLabel}
                 accentColor={accentColor}
               />
             )}
             {vo2 !== null && (
               <StatTile
-                label={`VO2 max, ${formatDisplayDate(vo2.date)}`}
+                label="VO2 max"
+                date={formatDisplayDate(vo2.date)}
                 value={vo2.value.toFixed(1)}
                 accentColor={accentColor}
               />
             )}
             {load !== null && (
               <StatTile
-                label={`Weekly training load, ${formatDisplayDate(load.date)}`}
+                label="Weekly training load"
+                date={formatDisplayDate(load.date)}
                 value={String(load.value)}
                 sparkline={allRows
                   .filter(r => r.weeklyTrainingLoad !== null)

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { ThemeProvider } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
 import ActivitySection from '../ActivitySection';
@@ -66,6 +66,13 @@ describe('ActivitySection', () => {
       expect(screen.getByText('7,275')).toBeInTheDocument();
     });
     expect(screen.getByText('3.9 mi')).toBeInTheDocument();
+    for (const label of ['Steps', 'Distance', 'Calories', 'Floors climbed']) {
+      const tile = screen
+        .getByText(label, { selector: 'span' })
+        .closest('div') as HTMLElement;
+      expect(within(tile).getByText('08/04/2026')).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/that day/)).not.toBeInTheDocument();
     expect(screen.getByText('2,002')).toBeInTheDocument();
     // floors ascended summed from the floorValuesArray (3 + 3)
     expect(screen.getByText('6')).toBeInTheDocument();
