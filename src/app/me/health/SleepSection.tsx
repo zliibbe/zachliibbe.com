@@ -11,6 +11,7 @@ import {
   rangeLabel,
 } from '@/lib/garmin-health/range';
 import type { SleepSnapshot } from '@/lib/garmin-health/types';
+import RangeSelect from './RangeSelect';
 import styles from './SleepSection.module.css';
 import {
   ChartTooltip,
@@ -224,7 +225,13 @@ function SleepStagesBar({
   );
 }
 
-export default function SleepSection({ range }: { range: HealthRangeKey }) {
+export default function SleepSection({
+  range,
+  onRangeChange,
+}: {
+  range: HealthRangeKey;
+  onRangeChange?: (key: HealthRangeKey) => void;
+}) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientOne;
   const days = rangeDays(range);
@@ -258,6 +265,15 @@ export default function SleepSection({ range }: { range: HealthRangeKey }) {
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Sleep &amp; Recovery</h2>
           <StalenessIndicator latestDate={latestSyncedDate} />
+          {onRangeChange && (
+            <RangeSelect
+              id="sleep-range"
+              label="Sleep & Recovery range"
+              hideLabel
+              value={range}
+              onChange={onRangeChange}
+            />
+          )}
         </div>
         <p>Sleep stages and stress, synced from Garmin Connect.</p>
       </div>

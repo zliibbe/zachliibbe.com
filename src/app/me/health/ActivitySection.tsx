@@ -12,6 +12,7 @@ import {
 } from '@/lib/garmin-health/range';
 import type { ActivitySnapshot } from '@/lib/garmin-health/types';
 import styles from './ActivitySection.module.css';
+import RangeSelect from './RangeSelect';
 import {
   ChartTooltip,
   formatDistance,
@@ -156,7 +157,13 @@ function StepsBar({
   );
 }
 
-export default function ActivitySection({ range }: { range: HealthRangeKey }) {
+export default function ActivitySection({
+  range,
+  onRangeChange,
+}: {
+  range: HealthRangeKey;
+  onRangeChange?: (key: HealthRangeKey) => void;
+}) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientTwo;
   const days = rangeDays(range);
@@ -187,6 +194,15 @@ export default function ActivitySection({ range }: { range: HealthRangeKey }) {
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Daily Activity</h2>
           <StalenessIndicator latestDate={latestSyncedDate} />
+          {onRangeChange && (
+            <RangeSelect
+              id="activity-range"
+              label="Daily Activity range"
+              hideLabel
+              value={range}
+              onChange={onRangeChange}
+            />
+          )}
         </div>
         <p>
           Steps, calories, distance, and floors, synced from Garmin Connect.

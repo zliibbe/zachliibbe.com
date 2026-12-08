@@ -30,4 +30,20 @@ describe('RangeSelect', () => {
 
     expect(onChange).toHaveBeenCalledWith('30d');
   });
+
+  it('uses a custom id and label when given', () => {
+    render(
+      <RangeSelect
+        id="sleep-range"
+        label="Sleep & Recovery range"
+        hideLabel
+        value="24h"
+        onChange={() => {}}
+      />
+    );
+
+    const select = screen.getByLabelText('Sleep & Recovery range');
+    expect(select).toHaveAttribute('id', 'sleep-range');
+    expect(select).toHaveValue('24h');
+  });
 });

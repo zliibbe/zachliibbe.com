@@ -5,20 +5,33 @@ import {
 } from '@/lib/garmin-health/range';
 import styles from './RangeSelect.module.css';
 
+// `hideLabel` makes the compact variant used beside a section heading: the
+// label stays for screen readers but is not shown, and the bottom gap goes.
 export default function RangeSelect({
   value,
   onChange,
+  id = 'health-range',
+  label = 'Show',
+  hideLabel = false,
 }: {
   value: HealthRangeKey;
   onChange: (key: HealthRangeKey) => void;
+  id?: string;
+  label?: string;
+  hideLabel?: boolean;
 }) {
+  const fieldClass = hideLabel
+    ? `${styles.field} ${styles.compact}`
+    : styles.field;
+  const labelClass = hideLabel ? styles.srOnly : styles.label;
+
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor="health-range">
-        Show
+    <div className={fieldClass}>
+      <label className={labelClass} htmlFor={id}>
+        {label}
       </label>
       <select
-        id="health-range"
+        id={id}
         className={styles.select}
         value={value}
         onChange={e => {
