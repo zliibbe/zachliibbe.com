@@ -5,13 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
-import {
-  FaBookOpen,
-  FaEnvelope,
-  FaGithub,
-  FaLinkedin,
-  FaStrava,
-} from 'react-icons/fa6';
+import { FaEnvelope, FaGithub, FaLinkedin, FaStrava } from 'react-icons/fa6';
 import { useTheme } from '@/app/context/ThemeContext';
 import {
   formatDistanceToMiles,
@@ -278,6 +272,7 @@ export default function Footer() {
                     href={HARDCOVER_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="View Hardcover profile"
                     onClick={() =>
                       handleExternalLinkClick(
                         HARDCOVER_PROFILE_URL,
@@ -286,7 +281,22 @@ export default function Footer() {
                     }
                   >
                     <span className={styles.feedIcon}>
-                      <FaBookOpen className={styles.readingIcon} size={30} />
+                      <Image
+                        className={`${styles.readingIcon} ${styles.readingIconLight}`}
+                        src="/images/hardcover-line-black.png"
+                        alt=""
+                        aria-hidden="true"
+                        width={30}
+                        height={30}
+                      />
+                      <Image
+                        className={`${styles.readingIcon} ${styles.readingIconDark}`}
+                        src="/images/hardcover-line-white.png"
+                        alt=""
+                        aria-hidden="true"
+                        width={30}
+                        height={30}
+                      />
                     </span>
                   </a>
                   <p className={styles.liveFeedText}>

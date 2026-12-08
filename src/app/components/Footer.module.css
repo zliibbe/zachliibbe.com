@@ -137,6 +137,19 @@
   transform: translateY(-2px);
 }
 
+/* Hardcover line-art logo: one image per theme */
+.readingIconDark {
+  display: none;
+}
+
+html[data-theme="dark"] .readingIconLight {
+  display: none;
+}
+
+html[data-theme="dark"] .readingIconDark {
+  display: block;
+}
+
 /* Text styles */
 .liveFeedText,
 .liveFeedHeader,
