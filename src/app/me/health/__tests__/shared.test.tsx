@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import {
   formatDuration,
   SkeletonChart,
@@ -7,6 +14,7 @@ import {
   StalenessIndicator,
   StatTile,
   TrendLineChart,
+  useHealthCategoryData,
 } from '../shared';
 
 describe('formatDuration', () => {
@@ -201,5 +209,43 @@ describe('TrendLineChart', () => {
     fireEvent.blur(firstHitZone);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('useHealthCategoryData', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const extractRow = (raw: { date: string }) => raw;
+
+  it('stops refreshing when a refetch after a range change fails', async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ series: [{ date: '2026-12-07' }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      });
+
+    const { result, rerender } = renderHook(
+      ({ url }) =>
+        useHealthCategoryData({
+          url,
+          jsonKey: 'series',
+          label: 'x',
+          extractRow,
+        }),
+      { initialProps: { url: '/a?range=7' } }
+    );
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+
+    rerender({ url: '/a?range=30' });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.refreshing).toBe(false);
   });
 });

@@ -38,7 +38,8 @@ export function useHealthCategoryData<TRaw, TRow>({
   error: string | null;
 } {
   const [rows, setRows] = useState<TRow[] | null>(null);
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  // The URL whose fetch last finished, success or failure.
+  const [settledUrl, setSettledUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +61,6 @@ export function useHealthCategoryData<TRaw, TRow>({
         }
         if (!cancelled) {
           setRows(extracted);
-          setLoadedUrl(url);
         }
       } catch (err: unknown) {
         if (!cancelled) {
@@ -71,6 +71,7 @@ export function useHealthCategoryData<TRaw, TRow>({
       } finally {
         if (!cancelled) {
           setLoading(false);
+          setSettledUrl(url);
         }
       }
     };
@@ -83,7 +84,8 @@ export function useHealthCategoryData<TRaw, TRow>({
 
   // A filter change refetches; keep the previous rows on screen (dimmed)
   // rather than flashing the skeleton, which is for the first load only.
-  const refreshing = rows !== null && loadedUrl !== url;
+  // Settling on failure too keeps an error from staying dimmed forever.
+  const refreshing = rows !== null && settledUrl !== url;
 
   return { rows, loading, refreshing, error };
 }
