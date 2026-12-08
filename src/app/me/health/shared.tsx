@@ -170,6 +170,8 @@ export function ChartTooltip({
 interface TrendPoint {
   date: string;
   value: number;
+  // Optional target range for this day, shaded behind the line.
+  band?: { low: number; high: number };
 }
 
 // Line charts get a crosshair that snaps to the nearest data position (per
@@ -184,6 +186,9 @@ export function TrendLineChart({
   formatValue = (v: number) => String(v),
   tableCaption,
   goal,
+  note,
+  zeroBaseline = true,
+  card = false,
 }: {
   points: TrendPoint[];
   accentColor: string;
@@ -193,6 +198,13 @@ export function TrendLineChart({
   // Optional target drawn as a dotted line behind the trend; the chart
   // also gets a card background, matching the steps chart.
   goal?: number;
+  // Optional one-line key under the title, e.g. explaining a band.
+  note?: string;
+  // Off for metrics like resting heart rate that never approach zero:
+  // the scale then spans the data, so a few-bpm swing stays visible.
+  zeroBaseline?: boolean;
+  // Card background without a goal line, matching the goal charts.
+  card?: boolean;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   if (points.length < 2) return null;
@@ -200,9 +212,15 @@ export function TrendLineChart({
   const w = 640;
   const h = 140;
   const padding = 24;
-  const min = Math.min(...points.map(p => p.value), 0);
-  // Scale to at least the goal so its line stays inside the chart.
-  const max = Math.max(...points.map(p => p.value), goal ?? -Infinity);
+  const min = Math.min(
+    ...points.map(p => Math.min(p.value, p.band?.low ?? Infinity)),
+    zeroBaseline ? 0 : Infinity
+  );
+  // Scale to at least the goal and band so they stay inside the chart.
+  const max = Math.max(
+    ...points.map(p => Math.max(p.value, p.band?.high ?? -Infinity)),
+    goal ?? -Infinity
+  );
   const range = max - min || 1;
   const toY = (value: number) =>
     h - padding - ((value - min) / range) * (h - padding * 2);
@@ -216,6 +234,20 @@ export function TrendLineChart({
     .join(' ');
   const last = coords.at(-1);
   if (!last) return null;
+
+  const banded = coords.filter(c => c.band !== undefined);
+  const bandPoints =
+    banded.length < 2
+      ? null
+      : [
+          ...banded.map(
+            c => `${c.x.toFixed(1)},${toY(c.band?.high ?? 0).toFixed(1)}`
+          ),
+          ...banded
+            .slice()
+            .reverse()
+            .map(c => `${c.x.toFixed(1)},${toY(c.band?.low ?? 0).toFixed(1)}`),
+        ].join(' ');
 
   const hitZones = coords.map((c, i) => {
     const prev = coords[i - 1];
@@ -231,13 +263,14 @@ export function TrendLineChart({
   return (
     <div
       className={
-        goal === undefined
+        goal === undefined && !card
           ? styles.trendBlock
           : `${styles.trendBlock} ${styles.trendBlockCard}`
       }
     >
       <div className={styles.trendHeader}>
         <h3 className={styles.trendTitle}>{title}</h3>
+        {note && <p className={styles.trendNote}>{note}</p>}
       </div>
       <div className={styles.chartWrapper}>
         <svg
@@ -254,6 +287,14 @@ export function TrendLineChart({
             stroke="var(--chart-baseline)"
             strokeWidth="1"
           />
+          {bandPoints !== null && (
+            <polygon
+              points={bandPoints}
+              fill={accentColor}
+              fillOpacity="0.15"
+              data-testid="trend-band"
+            />
+          )}
           {goal !== undefined && (
             <line
               x1={padding}
@@ -268,6 +309,7 @@ export function TrendLineChart({
             />
           )}
           <path
+            data-testid="trend-line"
             d={path}
             fill="none"
             stroke={accentColor}

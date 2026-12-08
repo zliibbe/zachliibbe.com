@@ -255,6 +255,62 @@ describe('TrendLineChart', () => {
     // Halfway up the 92px plot area: 140 - 24 - 46.
     expect(screen.getByTestId('trend-goal-line')).toHaveAttribute('y1', '70');
   });
+
+  it('fits the scale to the data instead of zero when asked, so small swings stay visible', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 50 },
+          { date: '2026-08-02', value: 60 },
+        ]}
+        accentColor="#2a78d6"
+        title="Resting HR"
+        tableCaption="caption"
+        zeroBaseline={false}
+        card
+      />
+    );
+    // 50 sits on the bottom padding edge (y=116), 60 on the top (y=24).
+    expect(
+      screen.getByRole('button', { name: /08\/01\/2026/ })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('trend-line')).toHaveAttribute(
+      'd',
+      'M24.0,116.0 L616.0,24.0'
+    );
+  });
+
+  it('draws no band unless points carry one', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    expect(screen.queryByTestId('trend-band')).not.toBeInTheDocument();
+  });
+
+  it('shades the band between each point low and high, scaled to keep the top in view', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0, band: { low: 3, high: 6 } },
+          { date: '2026-08-02', value: 3, band: { low: 3, high: 6 } },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    // 6 is the top of the scale (y=24); 3 sits halfway (y=70). Upper edge
+    // runs left to right, lower edge back right to left.
+    expect(screen.getByTestId('trend-band')).toHaveAttribute(
+      'points',
+      '24.0,24.0 616.0,24.0 616.0,70.0 24.0,70.0'
+    );
+  });
 });
 
 describe('useHealthCategoryData', () => {
