@@ -9,9 +9,11 @@ import {
   rangeDays,
   rangeLabel,
 } from '@/lib/garmin-health/range';
+import { trainingStatusLabel } from '@/lib/garmin-health/training-status';
 import type { TrainingSnapshot } from '@/lib/garmin-health/types';
 import RangeSelect from './RangeSelect';
 import {
+  dropLoneBands,
   SkeletonChart,
   SkeletonStatRow,
   StalenessIndicator,
@@ -25,6 +27,8 @@ interface TrainingRow {
   date: string;
   vo2Max: number | null;
   weeklyTrainingLoad: number | null;
+  trainingStatus: number | null;
+  loadBand: { low: number; high: number } | null;
 }
 
 function extractRow(snapshot: TrainingSnapshot): TrainingRow {
@@ -49,15 +53,25 @@ function extractRow(snapshot: TrainingSnapshot): TrainingRow {
     ? (Object.values(latestData)[0] as Record<string, unknown> | undefined)
     : undefined;
   const weeklyTrainingLoad = num(firstDevice?.weeklyTrainingLoad);
+  const trainingStatus = num(firstDevice?.trainingStatus);
+  const low = num(firstDevice?.loadTunnelMin);
+  const high = num(firstDevice?.loadTunnelMax);
+  const loadBand = low !== null && high !== null ? { low, high } : null;
 
-  return { date: snapshot.date, vo2Max, weeklyTrainingLoad };
+  return {
+    date: snapshot.date,
+    vo2Max,
+    weeklyTrainingLoad,
+    trainingStatus,
+    loadBand,
+  };
 }
 
 // Not every metric updates the same day -- find the most recent row where
 // this specific field is present, independent of what's missing elsewhere.
 function mostRecentValue(
   rows: TrainingRow[],
-  key: 'vo2Max' | 'weeklyTrainingLoad'
+  key: 'vo2Max' | 'weeklyTrainingLoad' | 'trainingStatus'
 ) {
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
@@ -95,6 +109,18 @@ export default function TrainingSection({
   const allRows = rows ?? [];
   const vo2 = mostRecentValue(allRows, 'vo2Max');
   const load = mostRecentValue(allRows, 'weeklyTrainingLoad');
+  const status = mostRecentValue(allRows, 'trainingStatus');
+  const statusLabel = trainingStatusLabel(status?.value ?? null);
+  const loadPoints = dropLoneBands(
+    allRows
+      .filter(r => r.weeklyTrainingLoad !== null)
+      .map(r => ({
+        date: r.date,
+        value: r.weeklyTrainingLoad as number,
+        ...(r.loadBand && { band: r.loadBand }),
+      }))
+  );
+  const hasBand = loadPoints.some(p => p.band !== undefined);
   const hasAnyData = vo2 !== null || load !== null;
   const latestSyncedDate = rows?.at(-1)?.date ?? null;
 
@@ -117,13 +143,16 @@ export default function TrainingSection({
             />
           )}
         </div>
-        <p>VO2 max and training load, synced from Garmin Connect.</p>
+        <p>
+          Training status, VO2 max and training load, synced from Garmin
+          Connect.
+        </p>
       </div>
 
       {loading && (
         <>
           <p className={shared.srOnly}>Loading training data...</p>
-          <SkeletonStatRow count={2} />
+          <SkeletonStatRow count={3} />
           <SkeletonChart height={140} />
         </>
       )}
@@ -134,6 +163,13 @@ export default function TrainingSection({
       {!loading && !error && hasAnyData && (
         <>
           <div className={`${shared.statRow} ${shared.statRowCentered}`}>
+            {status !== null && statusLabel !== null && (
+              <StatTile
+                label={`Training status, ${formatDisplayDate(status.date)}`}
+                value={statusLabel}
+                accentColor={accentColor}
+              />
+            )}
             {vo2 !== null && (
               <StatTile
                 label={`VO2 max, ${formatDisplayDate(vo2.date)}`}
@@ -154,13 +190,14 @@ export default function TrainingSection({
           </div>
 
           <TrendLineChart
-            points={allRows
-              .filter(r => r.weeklyTrainingLoad !== null)
-              .map(r => ({
-                date: r.date,
-                value: r.weeklyTrainingLoad as number,
-              }))}
+            points={loadPoints}
             accentColor={accentColor}
+            yAxis
+            note={
+              hasBand
+                ? 'Shaded band: optimal load range from Garmin.'
+                : undefined
+            }
             title={`Weekly training load, last ${rangeLabel(range)}`}
             tableCaption="Weekly training load by day"
           />

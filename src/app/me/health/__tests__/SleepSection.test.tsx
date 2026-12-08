@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { ThemeProvider } from '@/app/context/ThemeContext';
 import SleepSection from '../SleepSection';
 
@@ -145,5 +145,74 @@ describe('SleepSection', () => {
       expect(screen.getByText('Sleep, 08/04/2026')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Sleep duration, last/)).not.toBeInTheDocument();
+  });
+  describe('resting heart rate', () => {
+    const rhrDay = (date: string, bpm: number) => ({
+      ...sleepDay(date, 27000),
+      resting_hr: {
+        allMetrics: {
+          metricsMap: {
+            WELLNESS_RESTING_HEART_RATE: [{ value: bpm, calendarDate: date }],
+          },
+        },
+      },
+    });
+
+    it('shows the latest resting heart rate from the daily wellness shape', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [rhrDay('2026-08-03', 54), rhrDay('2026-08-04', 52)],
+      });
+      renderWithTheme(<SleepSection range="7d" />);
+      const label = await screen.findByText('Resting HR, 08/04/2026');
+      expect(
+        within(label.closest('div') as HTMLElement).getByText('52 bpm')
+      ).toBeInTheDocument();
+    });
+
+    it('falls back to the sleep record when the wellness metric is missing', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          {
+            ...sleepDay('2026-08-04', 27000),
+            sleep: {
+              ...sleepDay('2026-08-04', 27000).sleep,
+              restingHeartRate: 49,
+            },
+          },
+        ],
+      });
+      renderWithTheme(<SleepSection range="7d" />);
+      expect(await screen.findByText('49 bpm')).toBeInTheDocument();
+    });
+
+    it('charts resting heart rate over the selected range', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [
+          rhrDay('2026-08-02', 55),
+          rhrDay('2026-08-03', 54),
+          rhrDay('2026-08-04', 52),
+        ],
+      });
+      renderWithTheme(<SleepSection range="3d" />);
+      expect(
+        await screen.findByText('Resting heart rate, last 3 days')
+      ).toBeInTheDocument();
+    });
+
+    it('shows no resting heart rate tile or chart without data', async () => {
+      mockFetchOnce({
+        latest: null,
+        series: [sleepDay('2026-08-03', 27000), sleepDay('2026-08-04', 28800)],
+      });
+      renderWithTheme(<SleepSection range="7d" />);
+      await screen.findByText('Sleep, 08/04/2026');
+      expect(screen.queryByText(/Resting HR/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Resting heart rate, last/)
+      ).not.toBeInTheDocument();
+    });
   });
 });

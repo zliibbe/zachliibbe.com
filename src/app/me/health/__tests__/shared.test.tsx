@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import {
+  dropLoneBands,
   formatDuration,
   SkeletonChart,
   SkeletonList,
@@ -255,6 +256,139 @@ describe('TrendLineChart', () => {
     // Halfway up the 92px plot area: 140 - 24 - 46.
     expect(screen.getByTestId('trend-goal-line')).toHaveAttribute('y1', '70');
   });
+
+  it('fits the scale to the data instead of zero when asked, so small swings stay visible', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 50 },
+          { date: '2026-08-02', value: 60 },
+        ]}
+        accentColor="#2a78d6"
+        title="Resting HR"
+        tableCaption="caption"
+        zeroBaseline={false}
+        card
+      />
+    );
+    // 50 sits on the bottom padding edge (y=116), 60 on the top (y=24).
+    expect(
+      screen.getByRole('button', { name: /08\/01\/2026/ })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('trend-line')).toHaveAttribute(
+      'd',
+      'M24.0,116.0 L616.0,24.0'
+    );
+  });
+
+  it('draws no band unless points carry one', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    expect(screen.queryByTestId('trend-band')).not.toBeInTheDocument();
+  });
+
+  it('shades the band between each point low and high, scaled to keep the top in view', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0, band: { low: 3, high: 6 } },
+          { date: '2026-08-02', value: 3, band: { low: 3, high: 6 } },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    // 6 is the top of the scale (y=24); 3 sits halfway (y=70). Upper edge
+    // runs left to right, lower edge back right to left.
+    expect(screen.getByTestId('trend-band')).toHaveAttribute(
+      'points',
+      '24.0,24.0 616.0,24.0 616.0,70.0 24.0,70.0'
+    );
+  });
+
+  it('labels the y-axis with round values when asked', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 58 },
+          { date: '2026-08-02', value: 62 },
+        ]}
+        accentColor="#2a78d6"
+        title="Resting HR"
+        tableCaption="caption"
+        zeroBaseline={false}
+        yAxis
+        formatTick={v => String(v)}
+      />
+    );
+    const labels = screen
+      .getAllByTestId('trend-y-tick')
+      .map(t => t.textContent);
+    expect(labels).toEqual(['58', '60', '62']);
+  });
+
+  it('draws no y-axis by default', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    expect(screen.queryByTestId('trend-y-tick')).not.toBeInTheDocument();
+  });
+
+  it('breaks the band at days without one instead of bridging the gap', () => {
+    const band = { low: 3, high: 6 };
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0, band },
+          { date: '2026-08-02', value: 3, band },
+          { date: '2026-08-03', value: 3 },
+          { date: '2026-08-04', value: 3, band },
+          { date: '2026-08-05', value: 3, band },
+          { date: '2026-08-06', value: 3 },
+          { date: '2026-08-07', value: 3, band },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    // Two runs of 2+ banded days; the lone banded last day draws nothing.
+    expect(screen.getAllByTestId('trend-band')).toHaveLength(2);
+  });
+
+  it('ignores a lone banded day when scaling the chart', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0 },
+          { date: '2026-08-02', value: 6, band: { low: 3, high: 60 } },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+        yAxis
+        formatTick={v => String(v)}
+      />
+    );
+    const labels = screen
+      .getAllByTestId('trend-y-tick')
+      .map(t => t.textContent);
+    // Scale spans the values (0 to 6), not the lone band's high of 60.
+    expect(labels.map(Number).every(v => v <= 6)).toBe(true);
+    expect(screen.queryByTestId('trend-band')).not.toBeInTheDocument();
+  });
 });
 
 describe('useHealthCategoryData', () => {
@@ -292,5 +426,31 @@ describe('useHealthCategoryData', () => {
     rerender({ url: '/a?range=30' });
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.refreshing).toBe(false);
+  });
+});
+
+describe('dropLoneBands', () => {
+  const band = { low: 3, high: 6 };
+
+  it('keeps bands on back-to-back banded days', () => {
+    const points = [
+      { date: '2026-08-01', value: 1, band },
+      { date: '2026-08-02', value: 2, band },
+    ];
+    expect(dropLoneBands(points)).toEqual(points);
+  });
+
+  it('drops a band with no banded neighbor', () => {
+    expect(
+      dropLoneBands([
+        { date: '2026-08-01', value: 1, band },
+        { date: '2026-08-02', value: 2 },
+        { date: '2026-08-03', value: 3, band },
+      ])
+    ).toEqual([
+      { date: '2026-08-01', value: 1 },
+      { date: '2026-08-02', value: 2 },
+      { date: '2026-08-03', value: 3 },
+    ]);
   });
 });

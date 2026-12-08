@@ -285,6 +285,11 @@ html[data-theme="dark"] .section {
   color: var(--text-primary);
 }
 
+.trendNote {
+  font-size: var(--fs-300);
+  color: var(--text-secondary);
+}
+
 .trendSvg {
   width: 100%;
   height: auto;
@@ -294,6 +299,18 @@ html[data-theme="dark"] .section {
 
 .trendSvg rect[role="button"] {
   cursor: crosshair;
+}
+
+/* Y-axis label, placed in percent of the chart so it tracks the gridline */
+.trendAxisLabel {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .trendEndLabel {

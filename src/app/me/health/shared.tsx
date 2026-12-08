@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { axisTicks } from '@/lib/garmin-health/axis-ticks';
 import { formatDisplayDate } from '@/lib/garmin-health/date';
 import styles from './shared.module.css';
 
@@ -170,6 +171,20 @@ export function ChartTooltip({
 interface TrendPoint {
   date: string;
   value: number;
+  // Optional target range for this day, shaded behind the line.
+  band?: { low: number; high: number };
+}
+
+// A band needs a banded neighbor to draw. Drop lone bands so they neither
+// stretch the scale nor claim a band that never shows.
+export function dropLoneBands<T extends TrendPoint>(points: T[]): T[] {
+  return points.map((p, i) => {
+    const hasNeighbor =
+      points[i - 1]?.band !== undefined || points[i + 1]?.band !== undefined;
+    if (p.band === undefined || hasNeighbor) return p;
+    const { band: _lone, ...rest } = p;
+    return rest as T;
+  });
 }
 
 // Line charts get a crosshair that snaps to the nearest data position (per
@@ -178,12 +193,17 @@ interface TrendPoint {
 // pointer only has to be closest, not dead-center. Keyboard focus (Tab
 // through the hit zones) shows the same tooltip as hover.
 export function TrendLineChart({
-  points,
+  points: rawPoints,
   accentColor,
   title,
   formatValue = (v: number) => String(v),
   tableCaption,
   goal,
+  note,
+  zeroBaseline = true,
+  card = false,
+  yAxis = false,
+  formatTick = formatValue,
 }: {
   points: TrendPoint[];
   accentColor: string;
@@ -193,22 +213,42 @@ export function TrendLineChart({
   // Optional target drawn as a dotted line behind the trend; the chart
   // also gets a card background, matching the steps chart.
   goal?: number;
+  // Optional one-line key under the title, e.g. explaining a band.
+  note?: string;
+  // Off for metrics like resting heart rate that never approach zero:
+  // the scale then spans the data, so a few-bpm swing stays visible.
+  zeroBaseline?: boolean;
+  // Card background without a goal line, matching the goal charts.
+  card?: boolean;
+  // Round value labels and faint gridlines down the left edge.
+  yAxis?: boolean;
+  // Formats the y-axis labels; defaults to formatValue.
+  formatTick?: (v: number) => string;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const points = dropLoneBands(rawPoints);
   if (points.length < 2) return null;
 
   const w = 640;
   const h = 140;
   const padding = 24;
-  const min = Math.min(...points.map(p => p.value), 0);
-  // Scale to at least the goal so its line stays inside the chart.
-  const max = Math.max(...points.map(p => p.value), goal ?? -Infinity);
+  // Room on the left for y-axis labels when they are shown.
+  const padLeft = yAxis ? 44 : padding;
+  const min = Math.min(
+    ...points.map(p => Math.min(p.value, p.band?.low ?? Infinity)),
+    zeroBaseline ? 0 : Infinity
+  );
+  // Scale to at least the goal and band so they stay inside the chart.
+  const max = Math.max(
+    ...points.map(p => Math.max(p.value, p.band?.high ?? -Infinity)),
+    goal ?? -Infinity
+  );
   const range = max - min || 1;
   const toY = (value: number) =>
     h - padding - ((value - min) / range) * (h - padding * 2);
 
   const coords = points.map((p, i) => {
-    const x = padding + (i / (points.length - 1)) * (w - padding * 2);
+    const x = padLeft + (i / (points.length - 1)) * (w - padLeft - padding);
     return { ...p, x, y: toY(p.value) };
   });
   const path = coords
@@ -216,6 +256,29 @@ export function TrendLineChart({
     .join(' ');
   const last = coords.at(-1);
   if (!last) return null;
+
+  // One polygon per run of back-to-back banded days, so a gap in the band
+  // stays a gap instead of being bridged by a straight fill.
+  const bandRuns = coords.reduce<(typeof coords)[]>((runs, c, i) => {
+    if (c.band === undefined) return runs;
+    const run = runs.at(-1);
+    if (run && coords[i - 1]?.band !== undefined) run.push(c);
+    else runs.push([c]);
+    return runs;
+  }, []);
+  const bandPolygons = bandRuns
+    .filter(run => run.length >= 2)
+    .map(run =>
+      [
+        ...run.map(
+          c => `${c.x.toFixed(1)},${toY(c.band?.high ?? 0).toFixed(1)}`
+        ),
+        ...run
+          .slice()
+          .reverse()
+          .map(c => `${c.x.toFixed(1)},${toY(c.band?.low ?? 0).toFixed(1)}`),
+      ].join(' ')
+    );
 
   const hitZones = coords.map((c, i) => {
     const prev = coords[i - 1];
@@ -225,19 +288,22 @@ export function TrendLineChart({
     return { ...c, hitStart, hitEnd };
   });
 
+  const ticks = yAxis ? axisTicks(min, max) : [];
+
   const active = hoverIndex !== null ? (coords[hoverIndex] ?? last) : last;
   const isHovering = hoverIndex !== null;
 
   return (
     <div
       className={
-        goal === undefined
+        goal === undefined && !card
           ? styles.trendBlock
           : `${styles.trendBlock} ${styles.trendBlockCard}`
       }
     >
       <div className={styles.trendHeader}>
         <h3 className={styles.trendTitle}>{title}</h3>
+        {note && <p className={styles.trendNote}>{note}</p>}
       </div>
       <div className={styles.chartWrapper}>
         <svg
@@ -246,17 +312,39 @@ export function TrendLineChart({
           role="img"
           aria-label={`${title}, most recent ${formatValue(last.value)}`}
         >
+          {ticks.map(t => (
+            <g key={t}>
+              <line
+                x1={padLeft}
+                y1={toY(t)}
+                x2={w - padding}
+                y2={toY(t)}
+                stroke="var(--chart-baseline)"
+                strokeWidth="1"
+                strokeOpacity="0.5"
+              />
+            </g>
+          ))}
           <line
-            x1={padding}
+            x1={padLeft}
             y1={h - padding}
             x2={w - padding}
             y2={h - padding}
             stroke="var(--chart-baseline)"
             strokeWidth="1"
           />
+          {bandPolygons.map(bandPoints => (
+            <polygon
+              key={bandPoints}
+              points={bandPoints}
+              fill={accentColor}
+              fillOpacity="0.15"
+              data-testid="trend-band"
+            />
+          ))}
           {goal !== undefined && (
             <line
-              x1={padding}
+              x1={padLeft}
               y1={toY(goal)}
               x2={w - padding}
               y2={toY(goal)}
@@ -268,6 +356,7 @@ export function TrendLineChart({
             />
           )}
           <path
+            data-testid="trend-line"
             d={path}
             fill="none"
             stroke={accentColor}
@@ -323,6 +412,21 @@ export function TrendLineChart({
             </text>
           )}
         </svg>
+        {/* HTML labels keep a readable size when the SVG scales down on phones */}
+        {ticks.map(t => (
+          <span
+            key={t}
+            className={styles.trendAxisLabel}
+            style={{
+              right: `${((w - padLeft + 6) / w) * 100}%`,
+              top: `${(toY(t) / h) * 100}%`,
+            }}
+            aria-hidden="true"
+            data-testid="trend-y-tick"
+          >
+            {formatTick(t)}
+          </span>
+        ))}
         {isHovering && (
           <ChartTooltip
             left={`${(active.x / w) * 100}%`}

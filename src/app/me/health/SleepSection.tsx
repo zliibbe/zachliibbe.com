@@ -85,6 +85,21 @@ interface SleepRow {
   remSeconds: number | null;
   awakeSeconds: number | null;
   stressAvg: number | null;
+  restingHr: number | null;
+}
+
+// Garmin's daily wellness endpoint (metricId 60) nests the day's value in
+// allMetrics.metricsMap; the sleep record carries a copy as a fallback.
+function extractRestingHr(snapshot: SleepSnapshot): number | null {
+  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+  const metricsMap = (
+    snapshot.resting_hr?.allMetrics as Record<string, unknown> | undefined
+  )?.metricsMap as Record<string, unknown> | undefined;
+  const entries = metricsMap?.WELLNESS_RESTING_HEART_RATE;
+  const first = Array.isArray(entries)
+    ? (entries[0] as Record<string, unknown> | undefined)
+    : undefined;
+  return num(first?.value) ?? num(snapshot.sleep?.restingHeartRate);
 }
 
 function extractRow(snapshot: SleepSnapshot): SleepRow {
@@ -100,6 +115,7 @@ function extractRow(snapshot: SleepSnapshot): SleepRow {
     stressAvg: num(
       (snapshot.stress as Record<string, unknown> | undefined)?.avgStressLevel
     ),
+    restingHr: extractRestingHr(snapshot),
   };
 }
 
@@ -253,6 +269,8 @@ export default function SleepSection({
   const rows = fetched && lastNDays(fetched, days);
   const withSleepData = (rows ?? []).filter(r => r.totalSeconds !== null);
   const mostRecent = withSleepData[withSleepData.length - 1] ?? null;
+  const withRestingHr = (rows ?? []).filter(r => r.restingHr !== null);
+  const latestRestingHr = withRestingHr.at(-1) ?? null;
   // Freshness of the sync job itself, independent of which fields Garmin
   // had finished computing -- so use the raw series' latest date, not
   // mostRecent (which is filtered down to rows with sleep data present).
@@ -277,14 +295,18 @@ export default function SleepSection({
             />
           )}
         </div>
-        <p>Sleep stages and stress, synced from Garmin Connect.</p>
+        <p>
+          Sleep stages, stress and resting heart rate, synced from Garmin
+          Connect.
+        </p>
       </div>
 
       {loading && (
         <>
           <p className={shared.srOnly}>Loading sleep data...</p>
-          <SkeletonStatRow count={2} />
+          <SkeletonStatRow count={3} />
           <SkeletonChart height={44} />
+          <SkeletonChart height={140} />
           <SkeletonChart height={140} />
         </>
       )}
@@ -311,6 +333,14 @@ export default function SleepSection({
                 accentColor={accentColor}
               />
             )}
+            {latestRestingHr !== null && (
+              <StatTile
+                label={`Resting HR, ${formatDisplayDate(latestRestingHr.date)}`}
+                value={`${latestRestingHr.restingHr} bpm`}
+                sparkline={withRestingHr.map(r => r.restingHr as number)}
+                accentColor={accentColor}
+              />
+            )}
           </div>
 
           <SleepStagesBar row={mostRecent} themeName={currentTheme} />
@@ -323,7 +353,23 @@ export default function SleepSection({
             goal={SLEEP_GOAL_HOURS}
             title={`Sleep duration, last ${rangeLabel(range)}`}
             formatValue={v => `${v.toFixed(1)}h`}
+            yAxis
+            formatTick={v => `${v}h`}
             tableCaption="Sleep duration by night"
+          />
+          <TrendLineChart
+            points={withRestingHr.map(r => ({
+              date: r.date,
+              value: r.restingHr as number,
+            }))}
+            accentColor={accentColor}
+            card
+            zeroBaseline={false}
+            title={`Resting heart rate, last ${rangeLabel(range)}`}
+            formatValue={v => `${Math.round(v)} bpm`}
+            yAxis
+            formatTick={v => String(v)}
+            tableCaption="Resting heart rate by day"
           />
         </>
       )}
