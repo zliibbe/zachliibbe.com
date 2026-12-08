@@ -189,6 +189,7 @@ export default function TrainingSection({
           <TrendLineChart
             points={loadPoints}
             accentColor={accentColor}
+            yAxis
             note={
               hasBand
                 ? 'Shaded band: optimal load range from Garmin.'

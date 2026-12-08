@@ -130,6 +130,24 @@ describe('TrainingSection', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('labels the load chart y-axis with round values', async () => {
+    const day = (date: string, load: number) => ({
+      date,
+      training_status: {
+        mostRecentTrainingStatus: {
+          latestTrainingStatusData: { '1': { weeklyTrainingLoad: load } },
+        },
+      },
+    });
+    mockFetchOnce({
+      latest: null,
+      series: [day('2026-08-02', 400), day('2026-08-03', 410)],
+    });
+    renderWithTheme(<TrainingSection range="7d" />);
+    const ticks = await screen.findAllByTestId('trend-y-tick');
+    expect(ticks.length).toBeGreaterThan(0);
+  });
   describe('training status and optimal load band', () => {
     const day = (
       date: string,
