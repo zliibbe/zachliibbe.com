@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
 import { axisTicks } from '@/lib/garmin-health/axis-ticks';
-import { formatDisplayDate } from '@/lib/garmin-health/date';
+import { formatDisplayDate, formatShortDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
   lastNDays,
@@ -58,6 +58,13 @@ function extractRow(snapshot: ActivitySnapshot): ActivityRow {
 }
 
 const DAILY_STEP_GOAL = 10_000;
+const MAX_X_LABELS = 6;
+
+// Label every nth day, counting back from the latest so it is always labeled.
+function showsXLabel(index: number, count: number): boolean {
+  const step = Math.ceil(count / MAX_X_LABELS);
+  return (count - 1 - index) % step === 0;
+}
 
 // Axis labels in thousands: 0, 5k, 10k.
 function formatSteps(steps: number): string {
@@ -137,6 +144,20 @@ function StepsBar({
               );
             })}
           </fieldset>
+          <div className={styles.stepsXAxis} aria-hidden="true">
+            {points.map((p, i) => (
+              <span key={p.date} className={styles.stepsXSlot}>
+                {showsXLabel(i, points.length) && (
+                  <span
+                    className={styles.stepsXLabel}
+                    data-testid="steps-x-tick"
+                  >
+                    {formatShortDate(p.date)}
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
           {hovered && (
             <ChartTooltip
               left={`${((hoverIndex + 0.5) / points.length) * 100}%`}

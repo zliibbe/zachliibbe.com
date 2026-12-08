@@ -56,6 +56,32 @@
   position: relative;
 }
 
+/* X-axis dates: one slot per bar, same gap and padding as the bars */
+.stepsXAxis {
+  display: flex;
+  gap: 4px;
+  padding: 0 2px;
+  margin-top: 4px;
+  height: 14px;
+}
+
+.stepsXSlot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.stepsXLabel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* 10k daily step goal, drawn behind the bars */
 .stepsGoalLine {
   position: absolute;
