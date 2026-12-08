@@ -301,6 +301,18 @@ html[data-theme="dark"] .section {
   cursor: crosshair;
 }
 
+/* Y-axis label, placed in percent of the chart so it tracks the gridline */
+.trendAxisLabel {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .trendEndLabel {
   font-size: 11px;
   fill: var(--text-primary);

@@ -353,6 +353,8 @@ export default function SleepSection({
             goal={SLEEP_GOAL_HOURS}
             title={`Sleep duration, last ${rangeLabel(range)}`}
             formatValue={v => `${v.toFixed(1)}h`}
+            yAxis
+            formatTick={v => `${v}h`}
             tableCaption="Sleep duration by night"
           />
           <TrendLineChart
@@ -365,6 +367,8 @@ export default function SleepSection({
             zeroBaseline={false}
             title={`Resting heart rate, last ${rangeLabel(range)}`}
             formatValue={v => `${Math.round(v)} bpm`}
+            yAxis
+            formatTick={v => String(v)}
             tableCaption="Resting heart rate by day"
           />
         </>

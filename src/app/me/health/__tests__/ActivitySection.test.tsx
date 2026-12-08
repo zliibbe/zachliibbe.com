@@ -158,4 +158,19 @@ describe('ActivitySection', () => {
       screen.getByRole('button', { name: /5,000 steps/ }).firstElementChild
     ).toHaveStyle({ height: '50%' });
   });
+
+  it('labels the steps y-axis in thousands', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 6754 } },
+        { date: '2026-08-04', summary: { totalSteps: 12000 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    await screen.findByTestId('steps-goal-line');
+    const ticks = screen.getAllByTestId('steps-y-tick');
+    expect(ticks.map(t => t.textContent)).toEqual(['0', '5k', '10k']);
+    expect(ticks[2]).toHaveStyle({ bottom: `${(10000 / 12000) * 100}%` });
+  });
 });

@@ -312,6 +312,39 @@ describe('TrendLineChart', () => {
     );
   });
 
+  it('labels the y-axis with round values when asked', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 58 },
+          { date: '2026-08-02', value: 62 },
+        ]}
+        accentColor="#2a78d6"
+        title="Resting HR"
+        tableCaption="caption"
+        zeroBaseline={false}
+        yAxis
+        formatTick={v => String(v)}
+      />
+    );
+    const labels = screen
+      .getAllByTestId('trend-y-tick')
+      .map(t => t.textContent);
+    expect(labels).toEqual(['58', '60', '62']);
+  });
+
+  it('draws no y-axis by default', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    expect(screen.queryByTestId('trend-y-tick')).not.toBeInTheDocument();
+  });
+
   it('breaks the band at days without one instead of bridging the gap', () => {
     const band = { low: 3, high: 6 };
     render(

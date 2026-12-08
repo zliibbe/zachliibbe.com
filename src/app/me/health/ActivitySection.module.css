@@ -16,6 +16,33 @@
   color: var(--text-primary);
 }
 
+.stepsPlot {
+  display: flex;
+  gap: 8px;
+}
+
+/* Y-axis labels, same height as the bars so percentages line up */
+.stepsAxis {
+  position: relative;
+  flex: 0 0 2rem;
+  height: 140px;
+}
+
+.stepsAxisLabel {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepsChart {
+  flex: 1;
+  min-width: 0;
+}
+
 .stepsBars {
   display: flex;
   align-items: flex-end;

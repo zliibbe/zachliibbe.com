@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
+import { axisTicks } from '@/lib/garmin-health/axis-ticks';
 import { formatDisplayDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
@@ -58,6 +59,11 @@ function extractRow(snapshot: ActivitySnapshot): ActivityRow {
 
 const DAILY_STEP_GOAL = 10_000;
 
+// Axis labels in thousands: 0, 5k, 10k.
+function formatSteps(steps: number): string {
+  return steps === 0 ? '0' : `${steps / 1000}k`;
+}
+
 function StepsBar({
   rows,
   accentColor,
@@ -84,55 +90,69 @@ function StepsBar({
       <div className={styles.stepsHeader}>
         <h3 className={styles.stepsTitle}>Steps, last {rangeText}</h3>
       </div>
-      <div className={shared.chartWrapper}>
-        <fieldset className={styles.stepsBars} aria-label="Daily step counts">
-          <span
-            className={styles.stepsGoalLine}
-            style={{ bottom: `${goalPct}%` }}
-            data-testid="steps-goal-line"
-            aria-hidden="true"
-          />
-          {points.map(p => {
-            const pct = max > 0 ? (p.steps / max) * 100 : 0;
-            return (
-              <button
-                key={p.date}
-                type="button"
-                className={styles.stepsBarColumn}
-                aria-label={`${formatDisplayDate(p.date)}: ${p.steps.toLocaleString()} steps`}
-                onMouseEnter={() => setHoverDate(p.date)}
-                onMouseLeave={() => setHoverDate(null)}
-                onFocus={() => setHoverDate(p.date)}
-                onBlur={() => setHoverDate(null)}
-              >
+      <div className={styles.stepsPlot}>
+        <div className={styles.stepsAxis} aria-hidden="true">
+          {axisTicks(0, max).map(t => (
+            <span
+              key={t}
+              className={styles.stepsAxisLabel}
+              style={{ bottom: `${(t / max) * 100}%` }}
+              data-testid="steps-y-tick"
+            >
+              {formatSteps(t)}
+            </span>
+          ))}
+        </div>
+        <div className={`${shared.chartWrapper} ${styles.stepsChart}`}>
+          <fieldset className={styles.stepsBars} aria-label="Daily step counts">
+            <span
+              className={styles.stepsGoalLine}
+              style={{ bottom: `${goalPct}%` }}
+              data-testid="steps-goal-line"
+              aria-hidden="true"
+            />
+            {points.map(p => {
+              const pct = max > 0 ? (p.steps / max) * 100 : 0;
+              return (
+                <button
+                  key={p.date}
+                  type="button"
+                  className={styles.stepsBarColumn}
+                  aria-label={`${formatDisplayDate(p.date)}: ${p.steps.toLocaleString()} steps`}
+                  onMouseEnter={() => setHoverDate(p.date)}
+                  onMouseLeave={() => setHoverDate(null)}
+                  onFocus={() => setHoverDate(p.date)}
+                  onBlur={() => setHoverDate(null)}
+                >
+                  <span
+                    className={styles.stepsBarFill}
+                    data-hovered={p.date === hoverDate || undefined}
+                    style={{ height: `${pct}%`, backgroundColor: accentColor }}
+                  />
+                </button>
+              );
+            })}
+          </fieldset>
+          {hovered && (
+            <ChartTooltip
+              left={`${((hoverIndex + 0.5) / points.length) * 100}%`}
+              top={`${100 - (hovered.steps / max) * 100}%`}
+            >
+              <div className={shared.tooltipRow}>
                 <span
-                  className={styles.stepsBarFill}
-                  data-hovered={p.date === hoverDate || undefined}
-                  style={{ height: `${pct}%`, backgroundColor: accentColor }}
+                  className={shared.tooltipKey}
+                  style={{ backgroundColor: accentColor }}
                 />
-              </button>
-            );
-          })}
-        </fieldset>
-        {hovered && (
-          <ChartTooltip
-            left={`${((hoverIndex + 0.5) / points.length) * 100}%`}
-            top={`${100 - (hovered.steps / max) * 100}%`}
-          >
-            <div className={shared.tooltipRow}>
-              <span
-                className={shared.tooltipKey}
-                style={{ backgroundColor: accentColor }}
-              />
-              <span className={shared.tooltipValue}>
-                {hovered.steps.toLocaleString()}
-              </span>
-              <span className={shared.tooltipLabel}>
-                {formatDisplayDate(hovered.date)}
-              </span>
-            </div>
-          </ChartTooltip>
-        )}
+                <span className={shared.tooltipValue}>
+                  {hovered.steps.toLocaleString()}
+                </span>
+                <span className={shared.tooltipLabel}>
+                  {formatDisplayDate(hovered.date)}
+                </span>
+              </div>
+            </ChartTooltip>
+          )}
+        </div>
       </div>
       <div className={shared.srOnly}>
         <table>

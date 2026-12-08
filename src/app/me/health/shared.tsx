@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { axisTicks } from '@/lib/garmin-health/axis-ticks';
 import { formatDisplayDate } from '@/lib/garmin-health/date';
 import styles from './shared.module.css';
 
@@ -189,6 +190,8 @@ export function TrendLineChart({
   note,
   zeroBaseline = true,
   card = false,
+  yAxis = false,
+  formatTick = formatValue,
 }: {
   points: TrendPoint[];
   accentColor: string;
@@ -205,6 +208,10 @@ export function TrendLineChart({
   zeroBaseline?: boolean;
   // Card background without a goal line, matching the goal charts.
   card?: boolean;
+  // Round value labels and faint gridlines down the left edge.
+  yAxis?: boolean;
+  // Formats the y-axis labels; defaults to formatValue.
+  formatTick?: (v: number) => string;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   if (points.length < 2) return null;
@@ -212,6 +219,8 @@ export function TrendLineChart({
   const w = 640;
   const h = 140;
   const padding = 24;
+  // Room on the left for y-axis labels when they are shown.
+  const padLeft = yAxis ? 44 : padding;
   const min = Math.min(
     ...points.map(p => Math.min(p.value, p.band?.low ?? Infinity)),
     zeroBaseline ? 0 : Infinity
@@ -226,7 +235,7 @@ export function TrendLineChart({
     h - padding - ((value - min) / range) * (h - padding * 2);
 
   const coords = points.map((p, i) => {
-    const x = padding + (i / (points.length - 1)) * (w - padding * 2);
+    const x = padLeft + (i / (points.length - 1)) * (w - padLeft - padding);
     return { ...p, x, y: toY(p.value) };
   });
   const path = coords
@@ -266,6 +275,8 @@ export function TrendLineChart({
     return { ...c, hitStart, hitEnd };
   });
 
+  const ticks = yAxis ? axisTicks(min, max) : [];
+
   const active = hoverIndex !== null ? (coords[hoverIndex] ?? last) : last;
   const isHovering = hoverIndex !== null;
 
@@ -288,8 +299,21 @@ export function TrendLineChart({
           role="img"
           aria-label={`${title}, most recent ${formatValue(last.value)}`}
         >
+          {ticks.map(t => (
+            <g key={t}>
+              <line
+                x1={padLeft}
+                y1={toY(t)}
+                x2={w - padding}
+                y2={toY(t)}
+                stroke="var(--chart-baseline)"
+                strokeWidth="1"
+                strokeOpacity="0.5"
+              />
+            </g>
+          ))}
           <line
-            x1={padding}
+            x1={padLeft}
             y1={h - padding}
             x2={w - padding}
             y2={h - padding}
@@ -307,7 +331,7 @@ export function TrendLineChart({
           ))}
           {goal !== undefined && (
             <line
-              x1={padding}
+              x1={padLeft}
               y1={toY(goal)}
               x2={w - padding}
               y2={toY(goal)}
@@ -375,6 +399,21 @@ export function TrendLineChart({
             </text>
           )}
         </svg>
+        {/* HTML labels keep a readable size when the SVG scales down on phones */}
+        {ticks.map(t => (
+          <span
+            key={t}
+            className={styles.trendAxisLabel}
+            style={{
+              right: `${((w - padLeft + 6) / w) * 100}%`,
+              top: `${(toY(t) / h) * 100}%`,
+            }}
+            aria-hidden="true"
+            data-testid="trend-y-tick"
+          >
+            {formatTick(t)}
+          </span>
+        ))}
         {isHovering && (
           <ChartTooltip
             left={`${(active.x / w) * 100}%`}
