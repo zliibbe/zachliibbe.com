@@ -56,6 +56,11 @@
   position: relative;
 }
 
+/* Bars + tooltip; position context so tooltip % match the 140px bar area */
+.stepsBarsArea {
+  position: relative;
+}
+
 /* X-axis dates: one slot per bar, same gap and padding as the bars */
 .stepsXAxis {
   display: flex;

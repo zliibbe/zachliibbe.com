@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { ThemeProvider } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
 import ActivitySection from '../ActivitySection';
@@ -215,6 +221,26 @@ describe('ActivitySection', () => {
       .map(t => t.textContent);
     expect(labels.length).toBeLessThanOrEqual(6);
     expect(labels.at(-1)).toBe('07/30');
+  });
+
+  it('matches the tooltip swatch to the hovered bar color', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 6000 } },
+        { date: '2026-08-04', summary: { totalSteps: 12000 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    await screen.findByTestId('steps-goal-line');
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /12,000 steps/ }));
+    const tooltip = (await screen.findByText('08/04/2026', {
+      selector: 'span[class*="tooltipLabel"]',
+    })) as HTMLElement;
+    const key = tooltip.parentElement?.firstElementChild;
+    expect(key).toHaveStyle({
+      backgroundColor: themes.default.colors.accentPrimary,
+    });
   });
 
   it('labels the steps y-axis in thousands', async () => {
