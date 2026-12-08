@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@/app/context/ThemeContext';
+import { themes } from '@/app/styles/themes';
 import ActivitySection from '../ActivitySection';
 
 function renderWithTheme(ui: React.ReactElement) {
@@ -157,6 +158,26 @@ describe('ActivitySection', () => {
     expect(
       screen.getByRole('button', { name: /5,000 steps/ }).firstElementChild
     ).toHaveStyle({ height: '50%' });
+  });
+
+  it('fills days at or above the 10k goal with the theme accent color', async () => {
+    mockFetchOnce({
+      latest: null,
+      series: [
+        { date: '2026-08-03', summary: { totalSteps: 9999 } },
+        { date: '2026-08-04', summary: { totalSteps: 10000 } },
+        { date: '2026-08-05', summary: { totalSteps: 14321 } },
+      ],
+    });
+    renderWithTheme(<ActivitySection range="3d" />);
+    await screen.findByTestId('steps-goal-line');
+    const fillOf = (name: RegExp) =>
+      screen.getByRole('button', { name }).firstElementChild;
+    const accent = themes.default.colors.accentPrimary;
+    const base = themes.default.colors.gradientTwo;
+    expect(fillOf(/9,999 steps/)).toHaveStyle({ backgroundColor: base });
+    expect(fillOf(/10,000 steps/)).toHaveStyle({ backgroundColor: accent });
+    expect(fillOf(/14,321 steps/)).toHaveStyle({ backgroundColor: accent });
   });
 
   it('labels the steps y-axis in thousands', async () => {

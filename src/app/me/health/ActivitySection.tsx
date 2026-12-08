@@ -67,10 +67,12 @@ function formatSteps(steps: number): string {
 function StepsBar({
   rows,
   accentColor,
+  goalMetColor,
   rangeText,
 }: {
   rows: ActivityRow[];
   accentColor: string;
+  goalMetColor: string;
   rangeText: string;
 }) {
   const [hoverDate, setHoverDate] = useState<string | null>(null);
@@ -113,6 +115,8 @@ function StepsBar({
             />
             {points.map(p => {
               const pct = max > 0 ? (p.steps / max) * 100 : 0;
+              const fill =
+                p.steps >= DAILY_STEP_GOAL ? goalMetColor : accentColor;
               return (
                 <button
                   key={p.date}
@@ -127,7 +131,7 @@ function StepsBar({
                   <span
                     className={styles.stepsBarFill}
                     data-hovered={p.date === hoverDate || undefined}
-                    style={{ height: `${pct}%`, backgroundColor: accentColor }}
+                    style={{ height: `${pct}%`, backgroundColor: fill }}
                   />
                 </button>
               );
@@ -186,6 +190,7 @@ export default function ActivitySection({
 }) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientTwo;
+  const goalMetColor = themes[currentTheme].colors.accentPrimary;
   const days = rangeDays(range);
   const {
     rows: fetched,
@@ -281,6 +286,7 @@ export default function ActivitySection({
           <StepsBar
             rows={withData}
             accentColor={accentColor}
+            goalMetColor={goalMetColor}
             rangeText={rangeLabel(range)}
           />
         </>
