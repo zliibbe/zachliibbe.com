@@ -34,8 +34,39 @@ function usePersistedRange() {
   return [range, updateRange] as const;
 }
 
+// Sleep, Daily Activity and Advanced Training can each pick their own range. Until they do
+// (null), they follow the page range; changing the page range resets both.
+function useSectionRanges() {
+  const [pageRange, setPageRange] = usePersistedRange();
+  const [sleepRange, setSleepRange] = useState<HealthRangeKey | null>(null);
+  const [activityRange, setActivityRange] = useState<HealthRangeKey | null>(
+    null
+  );
+  const [trainingRange, setTrainingRange] = useState<HealthRangeKey | null>(
+    null
+  );
+
+  const changePageRange = (next: HealthRangeKey) => {
+    setPageRange(next);
+    setSleepRange(null);
+    setActivityRange(null);
+    setTrainingRange(null);
+  };
+
+  return {
+    pageRange,
+    changePageRange,
+    sleepRange: sleepRange ?? pageRange,
+    setSleepRange,
+    activityRange: activityRange ?? pageRange,
+    setActivityRange,
+    trainingRange: trainingRange ?? pageRange,
+    setTrainingRange,
+  };
+}
+
 export default function HealthDashboard() {
-  const [range, setRange] = usePersistedRange();
+  const ranges = useSectionRanges();
 
   return (
     <>
@@ -51,12 +82,24 @@ export default function HealthDashboard() {
                   Connect.
                 </p>
 
-                <RangeSelect value={range} onChange={setRange} />
+                <RangeSelect
+                  value={ranges.pageRange}
+                  onChange={ranges.changePageRange}
+                />
 
-                <SleepSection range={range} />
-                <ActivitySection range={range} />
-                <RecentActivitiesSection range={range} />
-                <TrainingSection range={range} />
+                <SleepSection
+                  range={ranges.sleepRange}
+                  onRangeChange={ranges.setSleepRange}
+                />
+                <ActivitySection
+                  range={ranges.activityRange}
+                  onRangeChange={ranges.setActivityRange}
+                />
+                <RecentActivitiesSection range={ranges.pageRange} />
+                <TrainingSection
+                  range={ranges.trainingRange}
+                  onRangeChange={ranges.setTrainingRange}
+                />
               </div>
             </div>
           </div>

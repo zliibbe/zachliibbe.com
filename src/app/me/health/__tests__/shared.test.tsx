@@ -185,12 +185,12 @@ describe('TrendLineChart', () => {
       />
     );
 
-    const firstHitZone = screen.getByRole('button', { name: /2026-08-01/ });
+    const firstHitZone = screen.getByRole('button', { name: /08\/01\/2026/ });
     fireEvent.focus(firstHitZone);
 
     const tooltip = screen.getByRole('status');
     expect(within(tooltip).getByText('7h')).toBeInTheDocument();
-    expect(within(tooltip).getByText('2026-08-01')).toBeInTheDocument();
+    expect(within(tooltip).getByText('08/01/2026')).toBeInTheDocument();
   });
 
   it('hides the tooltip on blur', () => {
@@ -204,11 +204,56 @@ describe('TrendLineChart', () => {
       />
     );
 
-    const firstHitZone = screen.getByRole('button', { name: /2026-08-01/ });
+    const firstHitZone = screen.getByRole('button', { name: /08\/01\/2026/ });
     fireEvent.focus(firstHitZone);
     fireEvent.blur(firstHitZone);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('draws no goal line unless a goal is given', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Sleep"
+        tableCaption="caption"
+      />
+    );
+    expect(screen.queryByTestId('trend-goal-line')).not.toBeInTheDocument();
+  });
+
+  it('scales to include a goal above every point, so its line stays in view', () => {
+    render(
+      <TrendLineChart
+        points={points}
+        accentColor="#2a78d6"
+        title="Sleep"
+        tableCaption="caption"
+        goal={9}
+      />
+    );
+    // 9h is the top of the scale: the top padding edge of the 140px chart.
+    const goal = screen.getByTestId('trend-goal-line');
+    expect(goal).toHaveAttribute('y1', '24');
+    expect(goal).toHaveAttribute('y2', '24');
+  });
+
+  it('places a goal below the tallest point proportionally', () => {
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 6 },
+          { date: '2026-08-02', value: 12 },
+        ]}
+        accentColor="#2a78d6"
+        title="Sleep"
+        tableCaption="caption"
+        goal={6}
+      />
+    );
+    // Halfway up the 92px plot area: 140 - 24 - 46.
+    expect(screen.getByTestId('trend-goal-line')).toHaveAttribute('y1', '70');
   });
 });
 

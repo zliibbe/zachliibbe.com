@@ -15,6 +15,15 @@ function renderDashboard() {
   );
 }
 
+function rangeTrigger(label: string) {
+  return screen.getByRole('combobox', { name: new RegExp(label) });
+}
+
+function pickRange(label: string, option: string) {
+  fireEvent.click(rangeTrigger(label));
+  fireEvent.click(screen.getByRole('option', { name: option }));
+}
+
 function fetchedUrls(): string[] {
   return (global.fetch as jest.Mock).mock.calls.map(call => String(call[0]));
 }
@@ -35,7 +44,7 @@ describe('HealthDashboard range picker', () => {
 
   it('defaults to 7 days', async () => {
     renderDashboard();
-    expect(screen.getByLabelText('Show')).toHaveValue('7d');
+    expect(rangeTrigger('Range for all sections')).toHaveTextContent('7 days');
     await waitFor(() => {
       expect(fetchedUrls()).toContain('/api/me/health/sleep?range=7');
     });
@@ -44,9 +53,7 @@ describe('HealthDashboard range picker', () => {
   it('refetches every series section and saves the choice when changed', async () => {
     renderDashboard();
 
-    fireEvent.change(screen.getByLabelText('Show'), {
-      target: { value: '30d' },
-    });
+    pickRange('Range for all sections', '30 days');
 
     await waitFor(() => {
       expect(fetchedUrls()).toEqual(
@@ -65,7 +72,9 @@ describe('HealthDashboard range picker', () => {
     renderDashboard();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Show')).toHaveValue('3d');
+      expect(rangeTrigger('Range for all sections')).toHaveTextContent(
+        '3 days'
+      );
     });
   });
 
@@ -76,6 +85,55 @@ describe('HealthDashboard range picker', () => {
     await waitFor(() => {
       expect(fetchedUrls()).toContain('/api/me/health/sleep?range=7');
     });
-    expect(screen.getByLabelText('Show')).toHaveValue('7d');
+    expect(rangeTrigger('Range for all sections')).toHaveTextContent('7 days');
+  });
+
+  it('lets Sleep & Recovery use its own range without touching other sections', async () => {
+    renderDashboard();
+    await waitFor(() => {
+      expect(fetchedUrls()).toContain('/api/me/health/activity?range=7');
+    });
+    (global.fetch as jest.Mock).mockClear();
+
+    pickRange('Sleep & Recovery range', '3 days');
+
+    await waitFor(() => {
+      expect(fetchedUrls()).toContain('/api/me/health/sleep?range=3');
+    });
+    expect(fetchedUrls()).not.toContain('/api/me/health/activity?range=3');
+    expect(rangeTrigger('Daily Activity range')).toHaveTextContent('7 days');
+    expect(rangeTrigger('Range for all sections')).toHaveTextContent('7 days');
+  });
+
+  it('lets Daily Activity use its own range', async () => {
+    renderDashboard();
+
+    pickRange('Daily Activity range', '24 hours');
+
+    await waitFor(() => {
+      expect(fetchedUrls()).toContain('/api/me/health/activity?range=1');
+    });
+    expect(rangeTrigger('Sleep & Recovery range')).toHaveTextContent('7 days');
+  });
+
+  it('resets section ranges when the page range changes', async () => {
+    renderDashboard();
+
+    pickRange('Sleep & Recovery range', '3 days');
+    pickRange('Range for all sections', '30 days');
+
+    expect(rangeTrigger('Sleep & Recovery range')).toHaveTextContent('30 days');
+    expect(rangeTrigger('Daily Activity range')).toHaveTextContent('30 days');
+  });
+
+  it('lets Advanced Training use its own range', async () => {
+    renderDashboard();
+
+    pickRange('Advanced Training range', '3 days');
+
+    await waitFor(() => {
+      expect(fetchedUrls()).toContain('/api/me/health/training?range=3');
+    });
+    expect(rangeTrigger('Daily Activity range')).toHaveTextContent('7 days');
   });
 });

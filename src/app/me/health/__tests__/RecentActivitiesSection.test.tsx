@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { ThemeProvider } from '@/app/context/ThemeContext';
+import { formatDisplayDate } from '@/lib/garmin-health/date';
 import RecentActivitiesSection from '../RecentActivitiesSection';
 
 function renderWithTheme(ui: React.ReactElement) {
@@ -67,8 +68,10 @@ describe('RecentActivitiesSection', () => {
         screen.getByText('Teller County Mountain Biking')
       ).toBeInTheDocument();
     });
-    expect(screen.getByText(`Mountain Biking · ${day}`)).toBeInTheDocument();
-    expect(screen.getByText('7.9 km')).toBeInTheDocument();
+    expect(
+      screen.getByText(`Mountain Biking · ${formatDisplayDate(day)}`)
+    ).toBeInTheDocument();
+    expect(screen.getByText('4.9 mi')).toBeInTheDocument();
     expect(screen.getByText('2h 4m')).toBeInTheDocument();
     expect(screen.getByText('817 cal')).toBeInTheDocument();
     expect(screen.getByText('114 bpm avg')).toBeInTheDocument();
@@ -176,5 +179,79 @@ describe('RecentActivitiesSection', () => {
 
     expect(screen.getByText('Ten Day Old Run')).toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+  it('lists strength sessions in their own column, apart from cardio', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 10,
+          activityName: 'Morning Run',
+          activityType: { typeKey: 'running' },
+          startTimeLocal: localStamp(1).stamp,
+          startTimeGMT: localStamp(1).gmt,
+        },
+        {
+          activityId: 11,
+          activityName: 'Leg Day',
+          activityType: { typeKey: 'strength_training' },
+          startTimeLocal: localStamp(2).stamp,
+          startTimeGMT: localStamp(2).gmt,
+        },
+      ],
+    });
+
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
+
+    const cardio = await screen.findByRole('region', { name: 'Cardio' });
+    const strength = screen.getByRole('region', { name: 'Strength' });
+    expect(within(cardio).getByText('Morning Run')).toBeInTheDocument();
+    expect(within(cardio).queryByText('Leg Day')).not.toBeInTheDocument();
+    expect(within(strength).getByText('Leg Day')).toBeInTheDocument();
+    expect(within(strength).queryByText('Morning Run')).not.toBeInTheDocument();
+  });
+
+  it('shows an empty note in a column with nothing in range', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 10,
+          activityName: 'Morning Run',
+          activityType: { typeKey: 'running' },
+          startTimeLocal: localStamp(1).stamp,
+          startTimeGMT: localStamp(1).gmt,
+        },
+      ],
+    });
+
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
+
+    const strength = await screen.findByRole('region', { name: 'Strength' });
+    expect(
+      within(strength).getByText('No strength sessions in the last 30 days.')
+    ).toBeInTheDocument();
+  });
+
+  it('hides distance on strength sessions', async () => {
+    mockFetchOnce({
+      activities: [
+        {
+          activityId: 11,
+          activityName: 'Leg Day',
+          activityType: { typeKey: 'strength_training' },
+          startTimeLocal: localStamp(2).stamp,
+          startTimeGMT: localStamp(2).gmt,
+          distance: 0,
+          duration: 2700,
+          calories: 300,
+        },
+      ],
+    });
+
+    renderWithTheme(<RecentActivitiesSection range="30d" />);
+
+    await screen.findByText('Leg Day');
+    expect(screen.queryByText(/ mi$/)).not.toBeInTheDocument();
+    expect(screen.getByText('45m')).toBeInTheDocument();
+    expect(screen.getByText('300 cal')).toBeInTheDocument();
   });
 });

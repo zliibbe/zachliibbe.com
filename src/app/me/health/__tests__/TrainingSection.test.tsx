@@ -61,7 +61,7 @@ describe('TrainingSection', () => {
       expect(screen.getByText('48.4')).toBeInTheDocument();
     });
     // VO2 max is labeled with the day it was actually present (08-02) ...
-    const vo2Tile = screen.getByText('VO2 max, 2026-08-02').closest('div');
+    const vo2Tile = screen.getByText('VO2 max, 08/02/2026').closest('div');
     expect(vo2Tile).not.toBeNull();
     expect(
       within(vo2Tile as HTMLElement).getByText('48.4')
@@ -71,7 +71,7 @@ describe('TrainingSection', () => {
     // "411" also legitimately appears in the trend chart's SVG label and
     // sr-only table for the same value, so scope to the stat tile.
     const loadTile = screen
-      .getByText('Weekly training load, 2026-08-03')
+      .getByText('Weekly training load, 08/03/2026')
       .closest('div');
     expect(loadTile).not.toBeNull();
     expect(

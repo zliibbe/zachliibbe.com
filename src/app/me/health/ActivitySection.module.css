@@ -1,6 +1,9 @@
 .stepsBlock {
   position: relative;
   margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--border-radius);
+  background-color: var(--chart-surface);
 }
 
 .stepsHeader {
@@ -23,6 +26,18 @@
   padding: 0 2px;
   border: none;
   border-bottom: 1px solid var(--chart-baseline);
+  position: relative;
+}
+
+/* 10k daily step goal, drawn behind the bars */
+.stepsGoalLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dotted var(--chart-muted);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .stepsBarColumn {
@@ -36,6 +51,8 @@
   font: inherit;
   cursor: pointer;
   outline-offset: 2px;
+  position: relative;
+  z-index: 1;
 }
 
 .stepsBarFill {

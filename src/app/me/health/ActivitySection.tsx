@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
+import { formatDisplayDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
   lastNDays,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/garmin-health/range';
 import type { ActivitySnapshot } from '@/lib/garmin-health/types';
 import styles from './ActivitySection.module.css';
+import RangeSelect from './RangeSelect';
 import {
   ChartTooltip,
   formatDistance,
@@ -54,6 +56,8 @@ function extractRow(snapshot: ActivitySnapshot): ActivityRow {
   };
 }
 
+const DAILY_STEP_GOAL = 10_000;
+
 function StepsBar({
   rows,
   accentColor,
@@ -69,7 +73,9 @@ function StepsBar({
   })[];
   if (points.length < 2) return null;
 
-  const max = Math.max(...points.map(p => p.steps));
+  // Scale to at least the goal so its line stays inside the chart.
+  const max = Math.max(...points.map(p => p.steps), DAILY_STEP_GOAL);
+  const goalPct = (DAILY_STEP_GOAL / max) * 100;
   const hoverIndex = points.findIndex(p => p.date === hoverDate);
   const hovered = hoverIndex >= 0 ? points[hoverIndex] : null;
 
@@ -80,6 +86,12 @@ function StepsBar({
       </div>
       <div className={shared.chartWrapper}>
         <fieldset className={styles.stepsBars} aria-label="Daily step counts">
+          <span
+            className={styles.stepsGoalLine}
+            style={{ bottom: `${goalPct}%` }}
+            data-testid="steps-goal-line"
+            aria-hidden="true"
+          />
           {points.map(p => {
             const pct = max > 0 ? (p.steps / max) * 100 : 0;
             return (
@@ -87,7 +99,7 @@ function StepsBar({
                 key={p.date}
                 type="button"
                 className={styles.stepsBarColumn}
-                aria-label={`${p.date}: ${p.steps.toLocaleString()} steps`}
+                aria-label={`${formatDisplayDate(p.date)}: ${p.steps.toLocaleString()} steps`}
                 onMouseEnter={() => setHoverDate(p.date)}
                 onMouseLeave={() => setHoverDate(null)}
                 onFocus={() => setHoverDate(p.date)}
@@ -115,7 +127,9 @@ function StepsBar({
               <span className={shared.tooltipValue}>
                 {hovered.steps.toLocaleString()}
               </span>
-              <span className={shared.tooltipLabel}>{hovered.date}</span>
+              <span className={shared.tooltipLabel}>
+                {formatDisplayDate(hovered.date)}
+              </span>
             </div>
           </ChartTooltip>
         )}
@@ -132,7 +146,7 @@ function StepsBar({
           <tbody>
             {points.map(p => (
               <tr key={p.date}>
-                <td>{p.date}</td>
+                <td>{formatDisplayDate(p.date)}</td>
                 <td>{p.steps}</td>
               </tr>
             ))}
@@ -143,7 +157,13 @@ function StepsBar({
   );
 }
 
-export default function ActivitySection({ range }: { range: HealthRangeKey }) {
+export default function ActivitySection({
+  range,
+  onRangeChange,
+}: {
+  range: HealthRangeKey;
+  onRangeChange?: (key: HealthRangeKey) => void;
+}) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientTwo;
   const days = rangeDays(range);
@@ -174,6 +194,15 @@ export default function ActivitySection({ range }: { range: HealthRangeKey }) {
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Daily Activity</h2>
           <StalenessIndicator latestDate={latestSyncedDate} />
+          {onRangeChange && (
+            <RangeSelect
+              id="activity-range"
+              label="Daily Activity range"
+              hideLabel
+              value={range}
+              onChange={onRangeChange}
+            />
+          )}
         </div>
         <p>
           Steps, calories, distance, and floors, synced from Garmin Connect.
@@ -193,9 +222,9 @@ export default function ActivitySection({ range }: { range: HealthRangeKey }) {
       )}
       {!loading && !error && mostRecent && (
         <>
-          <div className={shared.statRow}>
+          <div className={shared.statGrid}>
             <StatTile
-              label={`Steps, ${mostRecent.date}`}
+              label={`Steps, ${formatDisplayDate(mostRecent.date)}`}
               value={(mostRecent.steps as number).toLocaleString()}
               sparkline={withData.map(r => r.steps as number)}
               accentColor={accentColor}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { type Theme, themes } from '@/app/styles/themes';
+import { formatDisplayDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
   lastNDays,
@@ -10,6 +11,7 @@ import {
   rangeLabel,
 } from '@/lib/garmin-health/range';
 import type { SleepSnapshot } from '@/lib/garmin-health/types';
+import RangeSelect from './RangeSelect';
 import styles from './SleepSection.module.css';
 import {
   ChartTooltip,
@@ -223,7 +225,15 @@ function SleepStagesBar({
   );
 }
 
-export default function SleepSection({ range }: { range: HealthRangeKey }) {
+const SLEEP_GOAL_HOURS = 9;
+
+export default function SleepSection({
+  range,
+  onRangeChange,
+}: {
+  range: HealthRangeKey;
+  onRangeChange?: (key: HealthRangeKey) => void;
+}) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientOne;
   const days = rangeDays(range);
@@ -257,6 +267,15 @@ export default function SleepSection({ range }: { range: HealthRangeKey }) {
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Sleep &amp; Recovery</h2>
           <StalenessIndicator latestDate={latestSyncedDate} />
+          {onRangeChange && (
+            <RangeSelect
+              id="sleep-range"
+              label="Sleep & Recovery range"
+              hideLabel
+              value={range}
+              onChange={onRangeChange}
+            />
+          )}
         </div>
         <p>Sleep stages and stress, synced from Garmin Connect.</p>
       </div>
@@ -275,9 +294,9 @@ export default function SleepSection({ range }: { range: HealthRangeKey }) {
       )}
       {!loading && !error && mostRecent && (
         <>
-          <div className={shared.statRow}>
+          <div className={`${shared.statRow} ${shared.statRowCentered}`}>
             <StatTile
-              label={`Sleep, ${mostRecent.date}`}
+              label={`Sleep, ${formatDisplayDate(mostRecent.date)}`}
               value={formatDuration(mostRecent.totalSeconds as number)}
               sparkline={withSleepData.map(r => r.totalSeconds as number)}
               accentColor={accentColor}
@@ -301,6 +320,7 @@ export default function SleepSection({ range }: { range: HealthRangeKey }) {
               value: (r.totalSeconds as number) / 3600,
             }))}
             accentColor={accentColor}
+            goal={SLEEP_GOAL_HOURS}
             title={`Sleep duration, last ${rangeLabel(range)}`}
             formatValue={v => `${v.toFixed(1)}h`}
             tableCaption="Sleep duration by night"
