@@ -61,21 +61,25 @@ describe('TrainingSection', () => {
       expect(screen.getByText('48.4')).toBeInTheDocument();
     });
     // VO2 max is labeled with the day it was actually present (08-02) ...
-    const vo2Tile = screen.getByText('VO2 max, 08/02/2026').closest('div');
+    const vo2Tile = screen.getByText('VO2 max').closest('div');
     expect(vo2Tile).not.toBeNull();
     expect(
       within(vo2Tile as HTMLElement).getByText('48.4')
+    ).toBeInTheDocument();
+    expect(
+      within(vo2Tile as HTMLElement).getByText('08/02/2026')
     ).toBeInTheDocument();
 
     // ... while training load is labeled with the most recent day overall (08-03).
     // "411" also legitimately appears in the trend chart's SVG label and
     // sr-only table for the same value, so scope to the stat tile.
-    const loadTile = screen
-      .getByText('Weekly training load, 08/03/2026')
-      .closest('div');
+    const loadTile = screen.getByText('Weekly training load').closest('div');
     expect(loadTile).not.toBeNull();
     expect(
       within(loadTile as HTMLElement).getByText('411')
+    ).toBeInTheDocument();
+    expect(
+      within(loadTile as HTMLElement).getByText('08/03/2026')
     ).toBeInTheDocument();
   });
 
@@ -172,10 +176,13 @@ describe('TrainingSection', () => {
         ],
       });
       renderWithTheme(<TrainingSection range="7d" />);
-      const label = await screen.findByText('Training status, 08/03/2026');
+      const label = await screen.findByText('Training status');
       const tile = label.closest('div');
       expect(
         within(tile as HTMLElement).getByText('Unproductive')
+      ).toBeInTheDocument();
+      expect(
+        within(tile as HTMLElement).getByText('08/03/2026')
       ).toBeInTheDocument();
     });
 
@@ -189,9 +196,7 @@ describe('TrainingSection', () => {
       });
       renderWithTheme(<TrainingSection range="7d" />);
       await screen.findByText('Weekly training load, last 7 days');
-      expect(
-        screen.queryByText(/^Training status, \d/)
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Training status')).not.toBeInTheDocument();
     });
 
     it("shades Garmin's optimal load range behind the load chart", async () => {

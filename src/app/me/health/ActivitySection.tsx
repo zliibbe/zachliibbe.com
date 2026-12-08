@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
 import { axisTicks } from '@/lib/garmin-health/axis-ticks';
-import { formatDisplayDate } from '@/lib/garmin-health/date';
+import { formatDisplayDate, formatShortDate } from '@/lib/garmin-health/date';
 import {
   type HealthRangeKey,
   lastNDays,
@@ -58,6 +58,13 @@ function extractRow(snapshot: ActivitySnapshot): ActivityRow {
 }
 
 const DAILY_STEP_GOAL = 10_000;
+const MAX_X_LABELS = 6;
+
+// Label every nth day, counting back from the latest so it is always labeled.
+function showsXLabel(index: number, count: number): boolean {
+  const step = Math.ceil(count / MAX_X_LABELS);
+  return (count - 1 - index) % step === 0;
+}
 
 // Axis labels in thousands: 0, 5k, 10k.
 function formatSteps(steps: number): string {
@@ -67,10 +74,12 @@ function formatSteps(steps: number): string {
 function StepsBar({
   rows,
   accentColor,
+  goalMetColor,
   rangeText,
 }: {
   rows: ActivityRow[];
   accentColor: string;
+  goalMetColor: string;
   rangeText: string;
 }) {
   const [hoverDate, setHoverDate] = useState<string | null>(null);
@@ -84,6 +93,8 @@ function StepsBar({
   const goalPct = (DAILY_STEP_GOAL / max) * 100;
   const hoverIndex = points.findIndex(p => p.date === hoverDate);
   const hovered = hoverIndex >= 0 ? points[hoverIndex] : null;
+  const barColor = (steps: number) =>
+    steps >= DAILY_STEP_GOAL ? goalMetColor : accentColor;
 
   return (
     <div className={styles.stepsBlock}>
@@ -104,54 +115,75 @@ function StepsBar({
           ))}
         </div>
         <div className={`${shared.chartWrapper} ${styles.stepsChart}`}>
-          <fieldset className={styles.stepsBars} aria-label="Daily step counts">
-            <span
-              className={styles.stepsGoalLine}
-              style={{ bottom: `${goalPct}%` }}
-              data-testid="steps-goal-line"
-              aria-hidden="true"
-            />
-            {points.map(p => {
-              const pct = max > 0 ? (p.steps / max) * 100 : 0;
-              return (
-                <button
-                  key={p.date}
-                  type="button"
-                  className={styles.stepsBarColumn}
-                  aria-label={`${formatDisplayDate(p.date)}: ${p.steps.toLocaleString()} steps`}
-                  onMouseEnter={() => setHoverDate(p.date)}
-                  onMouseLeave={() => setHoverDate(null)}
-                  onFocus={() => setHoverDate(p.date)}
-                  onBlur={() => setHoverDate(null)}
-                >
-                  <span
-                    className={styles.stepsBarFill}
-                    data-hovered={p.date === hoverDate || undefined}
-                    style={{ height: `${pct}%`, backgroundColor: accentColor }}
-                  />
-                </button>
-              );
-            })}
-          </fieldset>
-          {hovered && (
-            <ChartTooltip
-              left={`${((hoverIndex + 0.5) / points.length) * 100}%`}
-              top={`${100 - (hovered.steps / max) * 100}%`}
+          {/* Bars and tooltip share a box so tooltip % offsets skip the x-axis */}
+          <div className={styles.stepsBarsArea}>
+            <fieldset
+              className={styles.stepsBars}
+              aria-label="Daily step counts"
             >
-              <div className={shared.tooltipRow}>
-                <span
-                  className={shared.tooltipKey}
-                  style={{ backgroundColor: accentColor }}
-                />
-                <span className={shared.tooltipValue}>
-                  {hovered.steps.toLocaleString()}
-                </span>
-                <span className={shared.tooltipLabel}>
-                  {formatDisplayDate(hovered.date)}
-                </span>
-              </div>
-            </ChartTooltip>
-          )}
+              <span
+                className={styles.stepsGoalLine}
+                style={{ bottom: `${goalPct}%` }}
+                data-testid="steps-goal-line"
+                aria-hidden="true"
+              />
+              {points.map(p => {
+                const pct = max > 0 ? (p.steps / max) * 100 : 0;
+                const fill = barColor(p.steps);
+                return (
+                  <button
+                    key={p.date}
+                    type="button"
+                    className={styles.stepsBarColumn}
+                    aria-label={`${formatDisplayDate(p.date)}: ${p.steps.toLocaleString()} steps`}
+                    onMouseEnter={() => setHoverDate(p.date)}
+                    onMouseLeave={() => setHoverDate(null)}
+                    onFocus={() => setHoverDate(p.date)}
+                    onBlur={() => setHoverDate(null)}
+                  >
+                    <span
+                      className={styles.stepsBarFill}
+                      data-hovered={p.date === hoverDate || undefined}
+                      style={{ height: `${pct}%`, backgroundColor: fill }}
+                    />
+                  </button>
+                );
+              })}
+            </fieldset>
+            {hovered && (
+              <ChartTooltip
+                left={`${((hoverIndex + 0.5) / points.length) * 100}%`}
+                top={`${100 - (hovered.steps / max) * 100}%`}
+              >
+                <div className={shared.tooltipRow}>
+                  <span
+                    className={shared.tooltipKey}
+                    style={{ backgroundColor: barColor(hovered.steps) }}
+                  />
+                  <span className={shared.tooltipValue}>
+                    {hovered.steps.toLocaleString()}
+                  </span>
+                  <span className={shared.tooltipLabel}>
+                    {formatDisplayDate(hovered.date)}
+                  </span>
+                </div>
+              </ChartTooltip>
+            )}
+          </div>
+          <div className={styles.stepsXAxis} aria-hidden="true">
+            {points.map((p, i) => (
+              <span key={p.date} className={styles.stepsXSlot}>
+                {showsXLabel(i, points.length) && (
+                  <span
+                    className={styles.stepsXLabel}
+                    data-testid="steps-x-tick"
+                  >
+                    {formatShortDate(p.date)}
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
       <div className={shared.srOnly}>
@@ -186,6 +218,7 @@ export default function ActivitySection({
 }) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientTwo;
+  const goalMetColor = themes[currentTheme].colors.accentPrimary;
   const days = rangeDays(range);
   const {
     rows: fetched,
@@ -244,14 +277,16 @@ export default function ActivitySection({
         <>
           <div className={shared.statGrid}>
             <StatTile
-              label={`Steps, ${formatDisplayDate(mostRecent.date)}`}
+              label="Steps"
+              date={formatDisplayDate(mostRecent.date)}
               value={(mostRecent.steps as number).toLocaleString()}
               sparkline={withData.map(r => r.steps as number)}
               accentColor={accentColor}
             />
             {mostRecent.distanceMeters !== null && (
               <StatTile
-                label="Distance that day"
+                label="Distance"
+                date={formatDisplayDate(mostRecent.date)}
                 value={formatDistance(mostRecent.distanceMeters)}
                 sparkline={withData
                   .filter(r => r.distanceMeters !== null)
@@ -261,7 +296,8 @@ export default function ActivitySection({
             )}
             {mostRecent.calories !== null && (
               <StatTile
-                label="Calories that day"
+                label="Calories"
+                date={formatDisplayDate(mostRecent.date)}
                 value={mostRecent.calories.toLocaleString()}
                 sparkline={withData
                   .filter(r => r.calories !== null)
@@ -271,7 +307,8 @@ export default function ActivitySection({
             )}
             {mostRecent.floorsAscended !== null && (
               <StatTile
-                label="Floors climbed that day"
+                label="Floors climbed"
+                date={formatDisplayDate(mostRecent.date)}
                 value={String(mostRecent.floorsAscended)}
                 accentColor={accentColor}
               />
@@ -281,6 +318,7 @@ export default function ActivitySection({
           <StepsBar
             rows={withData}
             accentColor={accentColor}
+            goalMetColor={goalMetColor}
             rangeText={rangeLabel(range)}
           />
         </>

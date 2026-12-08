@@ -130,9 +130,24 @@ html[data-theme="dark"] .section {
   min-width: 180px;
 }
 
+.statTileHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .statTileLabel {
   font-size: var(--fs-300);
   color: var(--text-secondary);
+}
+
+.statTileDate {
+  margin-left: auto;
+  font-size: var(--fs-300);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .statTileRow {

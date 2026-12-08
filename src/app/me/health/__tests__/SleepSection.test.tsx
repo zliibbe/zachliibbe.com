@@ -142,7 +142,7 @@ describe('SleepSection', () => {
     });
     renderWithTheme(<SleepSection range="24h" />);
     await waitFor(() => {
-      expect(screen.getByText('Sleep, 08/04/2026')).toBeInTheDocument();
+      expect(screen.getByText('08/04/2026')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Sleep duration, last/)).not.toBeInTheDocument();
   });
@@ -164,10 +164,10 @@ describe('SleepSection', () => {
         series: [rhrDay('2026-08-03', 54), rhrDay('2026-08-04', 52)],
       });
       renderWithTheme(<SleepSection range="7d" />);
-      const label = await screen.findByText('Resting HR, 08/04/2026');
-      expect(
-        within(label.closest('div') as HTMLElement).getByText('52 bpm')
-      ).toBeInTheDocument();
+      const label = await screen.findByText('Resting HR');
+      const tile = label.closest('div') as HTMLElement;
+      expect(within(tile).getByText('52 bpm')).toBeInTheDocument();
+      expect(within(tile).getByText('08/04/2026')).toBeInTheDocument();
     });
 
     it('falls back to the sleep record when the wellness metric is missing', async () => {
@@ -208,7 +208,7 @@ describe('SleepSection', () => {
         series: [sleepDay('2026-08-03', 27000), sleepDay('2026-08-04', 28800)],
       });
       renderWithTheme(<SleepSection range="7d" />);
-      await screen.findByText('Sleep, 08/04/2026');
+      await screen.findAllByText('08/04/2026');
       expect(screen.queryByText(/Resting HR/)).not.toBeInTheDocument();
       expect(
         screen.queryByText(/Resting heart rate, last/)
