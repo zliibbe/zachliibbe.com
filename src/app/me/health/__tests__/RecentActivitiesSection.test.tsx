@@ -20,7 +20,13 @@ function localStamp(daysAgo: number) {
   d.setHours(8, 0, 0, 0);
   const pad = (n: number) => String(n).padStart(2, '0');
   const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return { stamp: `${day} 08:00:00`, day };
+  // Garmin's startTimeGMT: UTC, no offset marker. One hour inside the
+  // N-day mark so a 1-day-old activity still counts for the 24h range.
+  const gmt = new Date(Date.now() - (daysAgo * 24 - 1) * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ');
+  return { stamp: `${day} 08:00:00`, day, gmt };
 }
 
 describe('RecentActivitiesSection', () => {
@@ -37,7 +43,7 @@ describe('RecentActivitiesSection', () => {
   });
 
   it('renders a formatted activity from the real Garmin response shape', async () => {
-    const { stamp, day } = localStamp(2);
+    const { stamp, day, gmt } = localStamp(2);
     mockFetchOnce({
       activities: [
         {
@@ -45,6 +51,7 @@ describe('RecentActivitiesSection', () => {
           activityName: 'Teller County Mountain Biking',
           activityType: { typeKey: 'mountain_biking' },
           startTimeLocal: stamp,
+          startTimeGMT: gmt,
           distance: 7892.17,
           duration: 7440.23,
           calories: 817,
@@ -74,6 +81,7 @@ describe('RecentActivitiesSection', () => {
           activityId: 456,
           activityType: { typeKey: 'trail_running' },
           startTimeLocal: localStamp(3).stamp,
+          startTimeGMT: localStamp(3).gmt,
           distance: null,
           duration: null,
           calories: null,
@@ -96,12 +104,14 @@ describe('RecentActivitiesSection', () => {
           activityName: 'Recent Ride',
           activityType: { typeKey: 'cycling' },
           startTimeLocal: localStamp(1).stamp,
+          startTimeGMT: localStamp(1).gmt,
         },
         {
           activityId: 2,
           activityName: 'Old Run',
           activityType: { typeKey: 'running' },
           startTimeLocal: localStamp(10).stamp,
+          startTimeGMT: localStamp(10).gmt,
         },
       ],
     });
@@ -122,6 +132,7 @@ describe('RecentActivitiesSection', () => {
           activityName: 'Old Run',
           activityType: { typeKey: 'running' },
           startTimeLocal: localStamp(10).stamp,
+          startTimeGMT: localStamp(10).gmt,
         },
       ],
     });
@@ -143,6 +154,7 @@ describe('RecentActivitiesSection', () => {
           activityName: 'Ten Day Old Run',
           activityType: { typeKey: 'running' },
           startTimeLocal: localStamp(10).stamp,
+          startTimeGMT: localStamp(10).gmt,
         },
       ],
     });

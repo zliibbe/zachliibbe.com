@@ -75,7 +75,9 @@ describe('lastNDays', () => {
 });
 
 describe('isWithinRange', () => {
-  const now = new Date(2026, 11, 7, 15, 0, 0);
+  // Garmin's startTimeGMT is UTC with no offset marker; comparing in UTC
+  // keeps the result the same for any viewer's timezone.
+  const now = new Date(Date.UTC(2026, 11, 7, 15, 0, 0));
 
   it('treats 24h as the last 24 hours', () => {
     expect(isWithinRange('2026-12-07 08:00:00', 1, now)).toBe(true);
@@ -83,11 +85,17 @@ describe('isWithinRange', () => {
     expect(isWithinRange('2026-12-06 14:00:00', 1, now)).toBe(false);
   });
 
-  it('counts calendar days including today for longer ranges', () => {
-    expect(isWithinRange('2026-12-05 00:30:00', 3, now)).toBe(true);
-    expect(isWithinRange('2026-12-04 23:59:00', 3, now)).toBe(false);
-    expect(isWithinRange('2026-11-08 10:00:00', 30, now)).toBe(true);
-    expect(isWithinRange('2026-11-07 10:00:00', 30, now)).toBe(false);
+  it('uses rolling windows of N days for longer ranges', () => {
+    expect(isWithinRange('2026-12-04 15:30:00', 3, now)).toBe(true);
+    expect(isWithinRange('2026-12-04 14:30:00', 3, now)).toBe(false);
+    expect(isWithinRange('2026-11-07 16:00:00', 30, now)).toBe(true);
+    expect(isWithinRange('2026-11-07 14:00:00', 30, now)).toBe(false);
+  });
+
+  it('reads the timestamp as UTC, not the viewer local time', () => {
+    // 15:30 UTC is 30 minutes after `now`, so it is in the future anywhere.
+    expect(isWithinRange('2026-12-07 15:30:00', 7, now)).toBe(false);
+    expect(isWithinRange('2026-12-07 14:30:00', 1, now)).toBe(true);
   });
 
   it('excludes future and unparseable times', () => {

@@ -41,24 +41,22 @@ export function lastNDays<T extends { date: string }>(
   return rows.slice(-days);
 }
 
-function parseLocal(isoLocal: string): Date | null {
-  const parsed = new Date(isoLocal.replace(' ', 'T'));
+// Garmin's startTimeGMT looks like "2026-12-07 15:00:00": UTC, but with no
+// offset marker. Appending "Z" makes Date read it as UTC for every viewer.
+function parseGmt(gmt: string): Date | null {
+  if (!gmt) return null;
+  const parsed = new Date(`${gmt.replace(' ', 'T')}Z`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
+// Rolling window: an activity counts if it started within the last
+// `days` * 24 hours and not in the future.
 export function isWithinRange(
-  isoLocal: string,
+  startTimeGmt: string,
   days: number,
   now = new Date()
 ): boolean {
-  const time = parseLocal(isoLocal);
+  const time = parseGmt(startTimeGmt);
   if (!time || time > now) return false;
-  if (days === 1) return now.getTime() - time.getTime() <= MS_PER_DAY;
-  const cutoff = startOfDay(now);
-  cutoff.setDate(cutoff.getDate() - (days - 1));
-  return time >= cutoff;
+  return now.getTime() - time.getTime() <= days * MS_PER_DAY;
 }

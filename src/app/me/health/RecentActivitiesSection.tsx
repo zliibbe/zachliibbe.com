@@ -18,6 +18,7 @@ interface ActivityRow {
   name: string;
   typeLabel: string;
   startTimeLocal: string;
+  startTimeGmt: string;
   distanceMeters: number | null;
   durationSeconds: number | null;
   calories: number | null;
@@ -52,6 +53,8 @@ function extractRow(activity: GarminActivity): ActivityRow {
       typeof activity.startTimeLocal === 'string'
         ? activity.startTimeLocal
         : '',
+    startTimeGmt:
+      typeof activity.startTimeGMT === 'string' ? activity.startTimeGMT : '',
     distanceMeters: num(activity.distance),
     durationSeconds: num(activity.duration),
     calories: num(activity.calories),
@@ -83,9 +86,7 @@ export default function RecentActivitiesSection({
     extractRow,
   });
   const days = rangeDays(range);
-  const activities = fetched?.filter(a =>
-    isWithinRange(a.startTimeLocal, days)
-  );
+  const activities = fetched?.filter(a => isWithinRange(a.startTimeGmt, days));
 
   return (
     <section className={shared.section}>
