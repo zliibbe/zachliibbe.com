@@ -13,12 +13,19 @@ describe('parseRangeDays', () => {
     expect(parseRangeDays(value)).toBe(Number(value));
   });
 
-  it.each([null, '', '0', '2', '14', '400', 'abc', '7.5', '-7'])(
-    'rejects %s',
-    value => {
-      expect(parseRangeDays(value)).toBeNull();
-    }
-  );
+  it.each([
+    null,
+    '',
+    '0',
+    '2',
+    '14',
+    '400',
+    'abc',
+    '7.5',
+    '-7',
+  ])('rejects %s', value => {
+    expect(parseRangeDays(value)).toBeNull();
+  });
 });
 
 describe('range lookups', () => {

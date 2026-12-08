@@ -125,32 +125,37 @@ describe('GET /api/me/health/[category]', () => {
       expect(mockGetSeries).toHaveBeenCalledWith('training', 30);
     });
 
-    it.each(['1', '3', '7', '30'])(
-      'passes range %s through to the series read',
-      async range => {
-        mockGetLatestSnapshot.mockResolvedValueOnce(null);
-        mockGetSeries.mockResolvedValueOnce([]);
+    it.each([
+      '1',
+      '3',
+      '7',
+      '30',
+    ])('passes range %s through to the series read', async range => {
+      mockGetLatestSnapshot.mockResolvedValueOnce(null);
+      mockGetSeries.mockResolvedValueOnce([]);
 
-        const { request, context } = makeRequest('sleep', range);
-        const res = await GET(request, context);
+      const { request, context } = makeRequest('sleep', range);
+      const res = await GET(request, context);
 
-        expect(res.status).toBe(200);
-        expect(mockGetSeries).toHaveBeenCalledWith('sleep', Number(range));
-      }
-    );
+      expect(res.status).toBe(200);
+      expect(mockGetSeries).toHaveBeenCalledWith('sleep', Number(range));
+    });
 
-    it.each(['0', '14', '400', 'abc', '-3'])(
-      'returns 400 for invalid range %s',
-      async range => {
-        const { request, context } = makeRequest('sleep', range);
-        const res = await GET(request, context);
-        const body = await res.json();
+    it.each([
+      '0',
+      '14',
+      '400',
+      'abc',
+      '-3',
+    ])('returns 400 for invalid range %s', async range => {
+      const { request, context } = makeRequest('sleep', range);
+      const res = await GET(request, context);
+      const body = await res.json();
 
-        expect(res.status).toBe(400);
-        expect(body).toEqual({ error: 'Invalid range' });
-        expect(mockGetSeries).not.toHaveBeenCalled();
-      }
-    );
+      expect(res.status).toBe(400);
+      expect(body).toEqual({ error: 'Invalid range' });
+      expect(mockGetSeries).not.toHaveBeenCalled();
+    });
 
     it('returns 500 when the KV read throws', async () => {
       mockGetLatestSnapshot.mockRejectedValueOnce(new Error('kv down'));
