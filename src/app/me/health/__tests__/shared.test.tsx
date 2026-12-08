@@ -311,6 +311,28 @@ describe('TrendLineChart', () => {
       '24.0,24.0 616.0,24.0 616.0,70.0 24.0,70.0'
     );
   });
+
+  it('breaks the band at days without one instead of bridging the gap', () => {
+    const band = { low: 3, high: 6 };
+    render(
+      <TrendLineChart
+        points={[
+          { date: '2026-08-01', value: 0, band },
+          { date: '2026-08-02', value: 3, band },
+          { date: '2026-08-03', value: 3 },
+          { date: '2026-08-04', value: 3, band },
+          { date: '2026-08-05', value: 3, band },
+          { date: '2026-08-06', value: 3 },
+          { date: '2026-08-07', value: 3, band },
+        ]}
+        accentColor="#2a78d6"
+        title="Load"
+        tableCaption="caption"
+      />
+    );
+    // Two runs of 2+ banded days; the lone banded last day draws nothing.
+    expect(screen.getAllByTestId('trend-band')).toHaveLength(2);
+  });
 });
 
 describe('useHealthCategoryData', () => {

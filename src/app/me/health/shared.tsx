@@ -235,19 +235,28 @@ export function TrendLineChart({
   const last = coords.at(-1);
   if (!last) return null;
 
-  const banded = coords.filter(c => c.band !== undefined);
-  const bandPoints =
-    banded.length < 2
-      ? null
-      : [
-          ...banded.map(
-            c => `${c.x.toFixed(1)},${toY(c.band?.high ?? 0).toFixed(1)}`
-          ),
-          ...banded
-            .slice()
-            .reverse()
-            .map(c => `${c.x.toFixed(1)},${toY(c.band?.low ?? 0).toFixed(1)}`),
-        ].join(' ');
+  // One polygon per run of back-to-back banded days, so a gap in the band
+  // stays a gap instead of being bridged by a straight fill.
+  const bandRuns = coords.reduce<(typeof coords)[]>((runs, c, i) => {
+    if (c.band === undefined) return runs;
+    const run = runs.at(-1);
+    if (run && coords[i - 1]?.band !== undefined) run.push(c);
+    else runs.push([c]);
+    return runs;
+  }, []);
+  const bandPolygons = bandRuns
+    .filter(run => run.length >= 2)
+    .map(run =>
+      [
+        ...run.map(
+          c => `${c.x.toFixed(1)},${toY(c.band?.high ?? 0).toFixed(1)}`
+        ),
+        ...run
+          .slice()
+          .reverse()
+          .map(c => `${c.x.toFixed(1)},${toY(c.band?.low ?? 0).toFixed(1)}`),
+      ].join(' ')
+    );
 
   const hitZones = coords.map((c, i) => {
     const prev = coords[i - 1];
@@ -287,14 +296,15 @@ export function TrendLineChart({
             stroke="var(--chart-baseline)"
             strokeWidth="1"
           />
-          {bandPoints !== null && (
+          {bandPolygons.map(bandPoints => (
             <polygon
+              key={bandPoints}
               points={bandPoints}
               fill={accentColor}
               fillOpacity="0.15"
               data-testid="trend-band"
             />
-          )}
+          ))}
           {goal !== undefined && (
             <line
               x1={padding}
