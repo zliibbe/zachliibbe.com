@@ -2,6 +2,12 @@
 
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
+import {
+  type HealthRangeKey,
+  isWithinRange,
+  rangeDays,
+  rangeLabel,
+} from '@/lib/garmin-health/range';
 import type { GarminActivity } from '@/lib/garmin-health/types';
 import styles from './RecentActivitiesSection.module.css';
 import { formatDistance, SkeletonList, useHealthCategoryData } from './shared';
@@ -12,6 +18,7 @@ interface ActivityRow {
   name: string;
   typeLabel: string;
   startTimeLocal: string;
+  startTimeGmt: string;
   distanceMeters: number | null;
   durationSeconds: number | null;
   calories: number | null;
@@ -46,6 +53,8 @@ function extractRow(activity: GarminActivity): ActivityRow {
       typeof activity.startTimeLocal === 'string'
         ? activity.startTimeLocal
         : '',
+    startTimeGmt:
+      typeof activity.startTimeGMT === 'string' ? activity.startTimeGMT : '',
     distanceMeters: num(activity.distance),
     durationSeconds: num(activity.duration),
     calories: num(activity.calories),
@@ -59,11 +68,15 @@ function formatDuration(seconds: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export default function RecentActivitiesSection() {
+export default function RecentActivitiesSection({
+  range,
+}: {
+  range: HealthRangeKey;
+}) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientThree;
   const {
-    rows: activities,
+    rows: fetched,
     loading,
     error,
   } = useHealthCategoryData<GarminActivity, ActivityRow>({
@@ -72,12 +85,17 @@ export default function RecentActivitiesSection() {
     label: 'activities',
     extractRow,
   });
+  const days = rangeDays(range);
+  const activities = fetched?.filter(a => isWithinRange(a.startTimeGmt, days));
 
   return (
     <section className={shared.section}>
       <div className={shared.sectionHeader}>
         <h2>Recent Activities</h2>
-        <p>The most recent activities logged directly in Garmin Connect.</p>
+        <p>
+          Activities logged directly in Garmin Connect. Only the latest 20 are
+          synced, so longer ranges may be incomplete.
+        </p>
       </div>
 
       {loading && (
@@ -91,7 +109,11 @@ export default function RecentActivitiesSection() {
         !error &&
         activities &&
         (activities.length === 0 ? (
-          <p className={shared.emptyText}>No activities synced yet.</p>
+          <p className={shared.emptyText}>
+            {fetched?.length === 0
+              ? 'No activities synced yet.'
+              : `No activities in the last ${rangeLabel(range)}.`}
+          </p>
         ) : (
           <ul className={styles.list}>
             {activities.map(a => (

@@ -31,13 +31,21 @@ export function useHealthCategoryData<TRaw, TRow>({
   // Omit for data that arrives pre-ordered (e.g. Recent Activities) --
   // sorting by a same-day date string would scramble same-day entries.
   sortKey?: (row: TRow) => string;
-}): { rows: TRow[] | null; loading: boolean; error: string | null } {
+}): {
+  rows: TRow[] | null;
+  loading: boolean;
+  refreshing: boolean;
+  error: string | null;
+} {
   const [rows, setRows] = useState<TRow[] | null>(null);
+  // The URL whose fetch last finished, success or failure.
+  const [settledUrl, setSettledUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setError(null);
 
     const fetchData = async () => {
       try {
@@ -63,6 +71,7 @@ export function useHealthCategoryData<TRaw, TRow>({
       } finally {
         if (!cancelled) {
           setLoading(false);
+          setSettledUrl(url);
         }
       }
     };
@@ -73,7 +82,12 @@ export function useHealthCategoryData<TRaw, TRow>({
     };
   }, [url, jsonKey, label]);
 
-  return { rows, loading, error };
+  // A filter change refetches; keep the previous rows on screen (dimmed)
+  // rather than flashing the skeleton, which is for the first load only.
+  // Settling on failure too keeps an error from staying dimmed forever.
+  const refreshing = rows !== null && settledUrl !== url;
+
+  return { rows, loading, refreshing, error };
 }
 
 export function Sparkline({
@@ -386,8 +400,8 @@ export function StalenessIndicator({
 
 // Initial-load-only placeholders -- per the dataviz skill, a refetch should
 // hold the previous render at reduced opacity instead, never re-show a
-// skeleton. These sections only fetch once on mount, so that distinction
-// doesn't come up yet, but don't reuse these for a future refetch/filter.
+// skeleton. The range filter refetches, so sections dim via the `refreshing`
+// flag from useHealthCategoryData; don't reuse these for a refetch.
 export function SkeletonStatTile() {
   return (
     <div className={styles.statTile} aria-hidden="true">

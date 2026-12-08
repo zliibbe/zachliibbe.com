@@ -6,6 +6,7 @@ import {
   getRecentActivities,
   getSeries,
 } from '@/lib/garmin-health/kv';
+import { parseRangeDays } from '@/lib/garmin-health/range';
 import type {
   ActivitySnapshot,
   GarminActivity,
@@ -23,6 +24,8 @@ const SUPPORTED_CATEGORIES: readonly GarminCategory[] = [
   'activities',
   'training',
 ];
+
+const DEFAULT_DAYS = 30;
 
 type RouteContext = {
   params: Promise<{ category: string }>;
@@ -65,7 +68,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   const { searchParams } = new URL(request.url);
-  const days = Number(searchParams.get('range') ?? '30');
+  const rawRange = searchParams.get('range');
+  const days = rawRange === null ? DEFAULT_DAYS : parseRangeDays(rawRange);
+  if (days === null) {
+    return NextResponse.json({ error: 'Invalid range' }, { status: 400 });
+  }
 
   try {
     const data = await fetchCategoryData(category as GarminCategory, days);

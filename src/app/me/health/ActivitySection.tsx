@@ -3,6 +3,12 @@
 import { useState } from 'react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { themes } from '@/app/styles/themes';
+import {
+  type HealthRangeKey,
+  lastNDays,
+  rangeDays,
+  rangeLabel,
+} from '@/lib/garmin-health/range';
 import type { ActivitySnapshot } from '@/lib/garmin-health/types';
 import styles from './ActivitySection.module.css';
 import {
@@ -51,9 +57,11 @@ function extractRow(snapshot: ActivitySnapshot): ActivityRow {
 function StepsBar({
   rows,
   accentColor,
+  rangeText,
 }: {
   rows: ActivityRow[];
   accentColor: string;
+  rangeText: string;
 }) {
   const [hoverDate, setHoverDate] = useState<string | null>(null);
   const points = rows.filter(r => r.steps !== null) as (ActivityRow & {
@@ -68,7 +76,7 @@ function StepsBar({
   return (
     <div className={styles.stepsBlock}>
       <div className={styles.stepsHeader}>
-        <h3 className={styles.stepsTitle}>Steps, last {points.length} days</h3>
+        <h3 className={styles.stepsTitle}>Steps, last {rangeText}</h3>
       </div>
       <div className={shared.chartWrapper}>
         <fieldset className={styles.stepsBars} aria-label="Daily step counts">
@@ -135,26 +143,33 @@ function StepsBar({
   );
 }
 
-export default function ActivitySection() {
+export default function ActivitySection({ range }: { range: HealthRangeKey }) {
   const { currentTheme } = useTheme();
   const accentColor = themes[currentTheme].colors.gradientTwo;
-  const { rows, loading, error } = useHealthCategoryData<
-    ActivitySnapshot,
-    ActivityRow
-  >({
-    url: '/api/me/health/activity?range=14',
+  const days = rangeDays(range);
+  const {
+    rows: fetched,
+    loading,
+    refreshing,
+    error,
+  } = useHealthCategoryData<ActivitySnapshot, ActivityRow>({
+    url: `/api/me/health/activity?range=${days}`,
     jsonKey: 'series',
     label: 'activity data',
     extractRow,
     sortKey: r => r.date,
   });
 
+  const rows = fetched && lastNDays(fetched, days);
   const withData = (rows ?? []).filter(r => r.steps !== null);
   const mostRecent = withData[withData.length - 1] ?? null;
   const latestSyncedDate = rows?.at(-1)?.date ?? null;
 
   return (
-    <section className={shared.section}>
+    <section
+      className={shared.section}
+      data-refreshing={refreshing || undefined}
+    >
       <div className={shared.sectionHeader}>
         <div className={shared.sectionHeaderTitleRow}>
           <h2>Daily Activity</h2>
@@ -214,7 +229,11 @@ export default function ActivitySection() {
             )}
           </div>
 
-          <StepsBar rows={withData} accentColor={accentColor} />
+          <StepsBar
+            rows={withData}
+            accentColor={accentColor}
+            rangeText={rangeLabel(range)}
+          />
         </>
       )}
     </section>

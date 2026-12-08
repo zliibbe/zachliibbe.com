@@ -90,13 +90,13 @@ describe('GET /api/me/health/[category]', () => {
         { date: '2026-08-04' },
       ]);
 
-      const { request, context } = makeRequest('sleep', '14');
+      const { request, context } = makeRequest('sleep', '7');
       const res = await GET(request, context);
       const body = await res.json();
 
       expect(res.status).toBe(200);
       expect(mockGetLatestSnapshot).toHaveBeenCalledWith('sleep');
-      expect(mockGetSeries).toHaveBeenCalledWith('sleep', 14);
+      expect(mockGetSeries).toHaveBeenCalledWith('sleep', 7);
       expect(body).toEqual({
         latest: { date: '2026-08-04' },
         series: [{ date: '2026-08-03' }, { date: '2026-08-04' }],
@@ -123,6 +123,38 @@ describe('GET /api/me/health/[category]', () => {
       await GET(request, context);
 
       expect(mockGetSeries).toHaveBeenCalledWith('training', 30);
+    });
+
+    it.each([
+      '1',
+      '3',
+      '7',
+      '30',
+    ])('passes range %s through to the series read', async range => {
+      mockGetLatestSnapshot.mockResolvedValueOnce(null);
+      mockGetSeries.mockResolvedValueOnce([]);
+
+      const { request, context } = makeRequest('sleep', range);
+      const res = await GET(request, context);
+
+      expect(res.status).toBe(200);
+      expect(mockGetSeries).toHaveBeenCalledWith('sleep', Number(range));
+    });
+
+    it.each([
+      '0',
+      '14',
+      '400',
+      'abc',
+      '-3',
+    ])('returns 400 for invalid range %s', async range => {
+      const { request, context } = makeRequest('sleep', range);
+      const res = await GET(request, context);
+      const body = await res.json();
+
+      expect(res.status).toBe(400);
+      expect(body).toEqual({ error: 'Invalid range' });
+      expect(mockGetSeries).not.toHaveBeenCalled();
     });
 
     it('returns 500 when the KV read throws', async () => {

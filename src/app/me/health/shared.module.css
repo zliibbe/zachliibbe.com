@@ -12,6 +12,11 @@
   --chart-baseline: #c3c2b7;
 }
 
+.section[data-refreshing="true"] {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .section {
     color-scheme: dark;
